@@ -763,7 +763,7 @@ namespace MissionPlanner
                 if (File.Exists($"{running_directory}custom.mpsystheme"))
                     Settings.Instance["theme"] = "custom.mpsystheme";
                 else
-                    Settings.Instance["theme"] = "titandynamics.mpsystheme";
+                    Settings.Instance["theme"] = "PhoenixPlanner.mpsystheme";
             }
 
             ThemeManager.LoadTheme(Settings.Instance["theme"]);
@@ -1781,7 +1781,7 @@ namespace MissionPlanner
         }
 
         /// <summary>
-        /// A MAVLink serial link opens with DTR and RTS both asserted, as TitanGroundControl's does: equal lines never
+        /// A MAVLink serial link opens with DTR and RTS both asserted: equal lines never
         /// reset an ESP32 (an ELRS transmitter), the port sets them in an order that can't (<see cref="WinSerialPort"/>),
         /// and a radio with RTS/CTS flow control sees CTS and transmits.
         /// </summary>
@@ -5548,7 +5548,7 @@ namespace MissionPlanner
         {
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://titandynamics.aero") { UseShellExecute = true });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/dashingbro/PhoenixPlanner") { UseShellExecute = true });
             }
             catch
             {

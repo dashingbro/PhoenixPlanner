@@ -20,7 +20,7 @@ namespace MissionPlanner.Controls
         private const int BoxSize = 28;
         private const int IconSize = 22;
 
-        // Titan's orange, the theme's accent
+        // The theme's orange accent
         private static readonly Color EnabledColor = Color.FromArgb(0xFF, 0x91, 0x1B);
 
         private readonly PictureBox picture;

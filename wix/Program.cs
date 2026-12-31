@@ -87,7 +87,7 @@ namespace wix
 
             header(fvi.ProductVersion);
 
-            sw.WriteLine("    <Directory Id=\"INSTALLDIR\" Name=\"TitanPlanner\">");
+            sw.WriteLine("    <Directory Id=\"INSTALLDIR\" Name=\"PhoenixPlanner\">");
 
             sw.WriteLine(@"        <Component Id=""InstallDirPermissions"" Guid=""{7D9B98EF-3079-4352-A41F-8DEB20B01B10}"" KeyPath=""yes""> 
             <CreateFolder> 
@@ -187,11 +187,11 @@ namespace wix
 <Wix xmlns=""http://schemas.microsoft.com/wix/2006/wi"" xmlns:netfx=""http://schemas.microsoft.com/wix/NetFxExtension"" xmlns:difx=""http://schemas.microsoft.com/wix/DifxAppExtension"" xmlns:iis='http://schemas.microsoft.com/wix/IIsExtension' >
 
 
-    <Product Id=""" + newid + @""" Name=""TitanPlanner"" Language=""1033"" Version=""" + version + @""" Manufacturer=""Michael Oborne"" UpgradeCode=""{DBDDCF07-1D02-4891-93DB-58B79CB92799}"">
+    <Product Id=""" + newid + @""" Name=""Phoenix Planner"" Language=""1033"" Version=""" + version + @""" Manufacturer=""Phoenix Planner"" UpgradeCode=""{5F3884FB-EA24-484C-884D-4FFB77CF0346}"">
 
-    <Package Description=""TitanPlanner Installer"" Comments=""TitanPlanner Installer"" Manufacturer=""Michael Oborne"" InstallerVersion=""200"" Compressed=""yes"" />
+    <Package Description=""Phoenix Planner Installer"" Comments=""Phoenix Planner Installer"" Manufacturer=""Phoenix Planner"" InstallerVersion=""200"" Compressed=""yes"" />
 
-    <Upgrade Id=""{DBDDCF07-1D02-4891-93DB-58B79CB92799}"">
+    <Upgrade Id=""{5F3884FB-EA24-484C-884D-4FFB77CF0346}"">
         <UpgradeVersion OnlyDetect=""yes"" Minimum=""" + version + @""" Property=""NEWERVERSIONDETECTED"" IncludeMinimum=""no"" />
         <UpgradeVersion OnlyDetect=""no"" Minimum=""0.0.0"" Maximum=""" + version + @""" Property=""OLDERVERSIONBEINGUPGRADED"" IncludeMinimum=""yes"" IncludeMaximum=""yes"" />
     </Upgrade>
@@ -209,11 +209,26 @@ namespace wix
         </DirectorySearch>
     </Property>
 
+    <!-- Older TitanPlanner installs carry Titan Dynamics' own upgrade code. Remove such an install only when it is
+         TitanPlanner: it ships TitanDynamics.mpsystheme, stock Mission Planner does not.
+         Otherwise KeepOldTitanPlanner empties the list so nothing is removed. -->
+    <Upgrade Id=""{DBDDCF07-1D02-4891-93DB-58B79CB92799}"">
+        <UpgradeVersion OnlyDetect=""no"" Minimum=""0.0.0"" IncludeMinimum=""yes"" Property=""OLDTITANPLANNERINSTALLFOUND"" />
+    </Upgrade>
+
+    <Property Id=""ISOLDTITANPLANNER"" Secure=""yes"">
+        <DirectorySearch Id=""OldTitanPlannerDir"" Path=""[ProgramFilesFolder]TitanPlanner"" Depth=""0"">
+            <FileSearch Id=""OldTitanPlannerInstall"" Name=""TitanDynamics.mpsystheme"" />
+        </DirectorySearch>
+    </Property>
+
     <!-- [NOOLDINSTALLTOREMOVE] is never set, so this sets the property to empty -->
     <CustomAction Id=""KeepStockMissionPlanner"" Property=""OLDMISSIONPLANNERINSTALLFOUND"" Value=""[NOOLDINSTALLTOREMOVE]"" />
+    <CustomAction Id=""KeepOldTitanPlanner"" Property=""OLDTITANPLANNERINSTALLFOUND"" Value=""[NOOLDINSTALLTOREMOVE]"" />
 
     <InstallExecuteSequence>
         <Custom Action=""KeepStockMissionPlanner"" After=""FindRelatedProducts"">OLDMISSIONPLANNERINSTALLFOUND AND NOT OLDTITANPLANNERTHEME</Custom>
+        <Custom Action=""KeepOldTitanPlanner"" After=""FindRelatedProducts"">OLDTITANPLANNERINSTALLFOUND AND NOT ISOLDTITANPLANNER</Custom>
         <RemoveExistingProducts After=""InstallInitialize"" />
     </InstallExecuteSequence>
 
@@ -238,7 +253,7 @@ namespace wix
         </Directory>
 
         <Directory Id=""ProgramMenuFolder"">
-            <Directory Id=""ApplicationProgramsFolder"" Name=""TitanPlanner"" />
+            <Directory Id=""ApplicationProgramsFolder"" Name=""PhoenixPlanner"" />
         </Directory>
     </Directory>
 
@@ -293,9 +308,9 @@ namespace wix
 
     <DirectoryRef Id=""ApplicationProgramsFolder"">
         <Component Id=""ApplicationShortcut"" Guid=""*"">
-            <Shortcut Id=""ApplicationStartMenuShortcut10"" Name=""TitanPlanner"" Description=""TitanPlanner"" Target=""[INSTALLDIR]MissionPlanner.exe"" WorkingDirectory=""INSTALLDIR"" />
-            <Shortcut Id=""UninstallProduct"" Name=""Uninstall TitanPlanner"" Description=""Uninstalls TitanPlanner"" Target=""[System64Folder]msiexec.exe"" Arguments=""/x [ProductCode]"" />
-            <RegistryValue Root=""HKCU"" Key=""Software\MichaelOborne\TitanPlanner"" Name=""installed"" Type=""integer"" Value=""1"" KeyPath=""yes"" />
+            <Shortcut Id=""ApplicationStartMenuShortcut10"" Name=""Phoenix Planner"" Description=""Phoenix Planner"" Target=""[INSTALLDIR]MissionPlanner.exe"" WorkingDirectory=""INSTALLDIR"" />
+            <Shortcut Id=""UninstallProduct"" Name=""Uninstall Phoenix Planner"" Description=""Uninstalls Phoenix Planner"" Target=""[System64Folder]msiexec.exe"" Arguments=""/x [ProductCode]"" />
+            <RegistryValue Root=""HKCU"" Key=""Software\PhoenixPlanner\PhoenixPlanner"" Name=""installed"" Type=""integer"" Value=""1"" KeyPath=""yes"" />
 
             <RemoveFolder Id=""dltApplicationProgramsFolder"" Directory=""ApplicationProgramsFolder"" On=""uninstall"" />
 
@@ -304,7 +319,7 @@ namespace wix
     </DirectoryRef>
 
 
-    <Feature Id=""Complete"" Title=""TitanPlanner"" Level=""1"">
+    <Feature Id=""Complete"" Title=""Phoenix Planner"" Level=""1"">
         <ComponentRef Id=""InstallDirPermissions"" />
 ";
             sw.WriteLine(data);
@@ -331,7 +346,7 @@ namespace wix
             Event=""DoAction"" 
             Value=""LaunchApplication"">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed</Publish>
     </UI>
-    <Property Id=""WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT"" Value=""Launch TitanPlanner"" />
+    <Property Id=""WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT"" Value=""Launch Phoenix Planner"" />
 
     <!-- Step 3: Include the custom action -->
     <Property Id=""WixShellExecTarget"" Value=""[#" + mainexeid + @"]"" />
@@ -393,29 +408,29 @@ namespace wix
 
                     sw.WriteLine(tabs3 + "<File Id=\"" + mainexeid + "\" Source=\"" + filepath + "\" ><netfx:NativeImage Id=\"ngen_MissionPlannerexe\"/> </File>");
 
-                    sw.WriteLine(@"<ProgId Id='TitanPlanner.tlog' Description='Telemetry Log'>
+                    sw.WriteLine(@"<ProgId Id='PhoenixPlanner.tlog' Description='Telemetry Log'>
   <Extension Id='tlog' ContentType='application/tlog'>
      <Verb Id='open' Command='Open' TargetFile='" + mainexeid + @"' Argument='""%1""' />
   </Extension>
 </ProgId>
-<ProgId Id='TitanPlanner.dfbin' Description='Binary Log'>
+<ProgId Id='PhoenixPlanner.dfbin' Description='Binary Log'>
   <Extension Id='dfbin' ContentType='application/dflog'>
      <Verb Id='open' Command='Open' TargetFile='" + mainexeid + @"' Argument='""%1""' />
   </Extension>
 </ProgId>
-<ProgId Id='TitanPlanner.log' Description='DF Log'>
+<ProgId Id='PhoenixPlanner.log' Description='DF Log'>
   <Extension Id='log' ContentType='application/dflog'>
      <Verb Id='open' Command='Open' TargetFile='" + mainexeid + @"' Argument='""%1""' />
   </Extension>
 </ProgId>
- <RegistryValue Root=""HKCR"" Key=""TitanPlanner.tlog\shellex\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
- <RegistryValue Root=""HKCR"" Key=""TitanPlanner.tlog\shellex\{e357fccd-a995-4576-b01f-234630154e96}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
+ <RegistryValue Root=""HKCR"" Key=""PhoenixPlanner.tlog\shellex\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
+ <RegistryValue Root=""HKCR"" Key=""PhoenixPlanner.tlog\shellex\{e357fccd-a995-4576-b01f-234630154e96}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
 
- <RegistryValue Root=""HKCR"" Key=""TitanPlanner.dfbin\shellex\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
- <RegistryValue Root=""HKCR"" Key=""TitanPlanner.dfbin\shellex\{e357fccd-a995-4576-b01f-234630154e96}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
+ <RegistryValue Root=""HKCR"" Key=""PhoenixPlanner.dfbin\shellex\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
+ <RegistryValue Root=""HKCR"" Key=""PhoenixPlanner.dfbin\shellex\{e357fccd-a995-4576-b01f-234630154e96}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
 
- <RegistryValue Root=""HKCR"" Key=""TitanPlanner.log\shellex\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
- <RegistryValue Root=""HKCR"" Key=""TitanPlanner.log\shellex\{e357fccd-a995-4576-b01f-234630154e96}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
+ <RegistryValue Root=""HKCR"" Key=""PhoenixPlanner.log\shellex\{BB2E617C-0920-11D1-9A0B-00C04FC2D6C1}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
+ <RegistryValue Root=""HKCR"" Key=""PhoenixPlanner.log\shellex\{e357fccd-a995-4576-b01f-234630154e96}"" Value=""{f3b857f1-0b79-4e77-9d0b-8b8b7e874f56}"" Type=""string"" Action=""write"" />
 ");
 
                 }

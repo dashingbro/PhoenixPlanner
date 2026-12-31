@@ -31,8 +31,8 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Splash));
             this.label1 = new System.Windows.Forms.Label();
             this.TXT_version = new System.Windows.Forms.Label();
-            this.titanLogo = new System.Windows.Forms.PictureBox();
-            ((System.ComponentModel.ISupportInitialize)(this.titanLogo)).BeginInit();
+            this.phoenixLogo = new System.Windows.Forms.PictureBox();
+            ((System.ComponentModel.ISupportInitialize)(this.phoenixLogo)).BeginInit();
             this.SuspendLayout();
             // 
             // label1
@@ -40,13 +40,13 @@
             this.label1.AutoSize = true;
             this.label1.BackColor = System.Drawing.Color.Transparent;
             this.label1.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label1.ForeColor = System.Drawing.Color.OliveDrab;
+            this.label1.ForeColor = System.Drawing.Color.FromArgb(255, 186, 115);
             this.label1.Location = new System.Drawing.Point(22, 358);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(364, 17);
             this.label1.TabIndex = 0;
             this.label1.Tag = "custom";
-            this.label1.Text = "by Michael Oborne | Enhanced by Titan Dynamics";
+            this.label1.Text = "by Michael Oborne | Biplab Roy | StealthWing Technologies";
             this.label1.TextAlign = System.Drawing.ContentAlignment.TopRight;
             // 
             // TXT_version
@@ -61,17 +61,17 @@
             this.TXT_version.Text = "Version: ";
             this.TXT_version.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
-            // titanLogo
+            // phoenixLogo
             // 
-            this.titanLogo.BackColor = System.Drawing.Color.Transparent;
-            this.titanLogo.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.titanLogo.Image = ((System.Drawing.Image)(resources.GetObject("titanLogo.Image")));
-            this.titanLogo.Location = new System.Drawing.Point(0, 0);
-            this.titanLogo.Name = "titanLogo";
-            this.titanLogo.Size = new System.Drawing.Size(660, 400);
-            this.titanLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
-            this.titanLogo.TabIndex = 2;
-            this.titanLogo.TabStop = false;
+            this.phoenixLogo.BackColor = System.Drawing.Color.Transparent;
+            this.phoenixLogo.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.phoenixLogo.Image = ((System.Drawing.Image)(resources.GetObject("phoenixLogo.Image")));
+            this.phoenixLogo.Location = new System.Drawing.Point(0, 0);
+            this.phoenixLogo.Name = "phoenixLogo";
+            this.phoenixLogo.Size = new System.Drawing.Size(660, 400);
+            this.phoenixLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.phoenixLogo.TabIndex = 2;
+            this.phoenixLogo.TabStop = false;
             // 
             // Splash
             // 
@@ -81,7 +81,7 @@
             this.ControlBox = false;
             this.Controls.Add(this.TXT_version);
             this.Controls.Add(this.label1);
-            this.Controls.Add(this.titanLogo);
+            this.Controls.Add(this.phoenixLogo);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
@@ -89,9 +89,9 @@
             this.MinimizeBox = false;
             this.Name = "Splash";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "Mission Planner";
+            this.Text = "Phoenix Planner";
             this.TopMost = true;
-            ((System.ComponentModel.ISupportInitialize)(this.titanLogo)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.phoenixLogo)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -101,6 +101,6 @@
 
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label TXT_version;
-        private System.Windows.Forms.PictureBox titanLogo;
+        private System.Windows.Forms.PictureBox phoenixLogo;
     }
 }

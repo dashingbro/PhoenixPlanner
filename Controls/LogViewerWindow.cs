@@ -25,7 +25,7 @@ namespace MissionPlanner.Controls
         private const string ViewerUrl = "https://titan-dynamics.github.io/UAVLogViewer/";
 
         // a name no real site has (.example is reserved), for the folder of the log shown
-        private const string LogsHost = "logs.titanplanner.example";
+        private const string LogsHost = "logs.phoenixplanner.example";
 
         // of the screen's width and height
         private const double ScreenShare = 0.85;

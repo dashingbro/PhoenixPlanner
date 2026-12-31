@@ -4,12 +4,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("TitanPlanner")]
-[assembly: AssemblyDescription("Developed with love by Mohammad Adib and Claude")]
+[assembly: AssemblyTitle("Phoenix Planner")]
+[assembly: AssemblyDescription("Phoenix Planner, an ArduPilot ground control station forked from TitanPlanner and Mission Planner")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Michael Oborne & Mohammad Adib")]
-[assembly: AssemblyProduct("TitanPlanner")]
-[assembly: AssemblyCopyright("")]
+[assembly: AssemblyCompany("Phoenix Planner")]
+[assembly: AssemblyProduct("Phoenix Planner")]
+[assembly: AssemblyCopyright("Copyright © Michael Oborne 2010-2024; Phoenix Planner contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

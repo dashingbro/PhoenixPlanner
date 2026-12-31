@@ -203,7 +203,7 @@ namespace MissionPlanner.Utilities
                         int interval;
                         ApiFor(server, out url, out interval);
                         var delay = interval;
-                        var userAgent = (Settings.Instance.UserAgent ?? "TitanPlanner") + " (contact: " + API_CONTACT + ")";
+                        var userAgent = (Settings.Instance.UserAgent ?? "PhoenixPlanner") + " (contact: " + API_CONTACT + ")";
 
                         while (!stopToken.IsCancellationRequested)
                         {

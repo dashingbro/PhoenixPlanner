@@ -1,4 +1,4 @@
-# Mission Planner - Titan Dynamics Edition - Features
+# Phoenix Planner - Features
 
 What this fork adds on top of upstream [ArduPilot/MissionPlanner](https://github.com/ArduPilot/MissionPlanner), by area. It describes how the fork behaves today, not the history of how it got there; for that, use the git log. (`ChangeLog.txt` is upstream's own log.)
 
@@ -6,14 +6,14 @@ What this fork adds on top of upstream [ArduPilot/MissionPlanner](https://github
 
 # Branding & Theming
 
-## Titan Dynamics System Theme
-A new bundled theme (`titandynamics.mpsystheme`) is set as the default for new installs. Theming also covers controls upstream leaves unthemed — `ListBox`, `PropertyGrid`, `MessagesList`, status tab, menu-bar icons, the Splash form, and toast notifications. The main menu's buttons (FLY, PLAN, SETUP, CONFIG, SITL and the rest) light up under the pointer in the theme's accent at half strength, not Windows' blue.
+## Phoenix Planner Theme
+The bundled Phoenix Planner theme (`PhoenixPlanner.mpsystheme`) keeps the Titan orange palette and is set as the default for new installs. Theming also covers controls upstream leaves unthemed — `ListBox`, `PropertyGrid`, `MessagesList`, status tab, menu-bar icons, the Splash form, and toast notifications. The main menu's buttons (FLY, PLAN, SETUP, CONFIG, SITL and the rest) light up under the pointer in the theme's accent at half strength, not Windows' blue.
 
 ## Dark Windows Title Bars and Scroll Bars
 Native Windows title bars now follow the application theme rather than always being light, and scroll bars (pages, lists, grids, text boxes, dropdown lists) take Windows' dark style wherever they sit on a dark background, switching with the theme. The main window's title bar meets the menu bar without the light line Windows drew between them at display scaling over 100%.
 
 ## New Application Icon, Splash, and Tab Icons
-A new app icon (Titan Dynamics branding), redesigned splash screen, and a fresh icon set for the main top-level tabs in both dark and light variants. The Connect and Disconnect plugs are redrawn in a cleaner, flat style. The port, baud and vehicle boxes beside them are flat in the theme: a thin border, in the accent while focused, a chevron for the drop-down button, a dark field even while disabled, and list rows picked out in the accent; the baud box shows only for a link with a baud rate (not UDP, TCP, the web socket or AUTO), and Link Stats is "Stats", leaving the vehicle box the rest of its row.
+A new app icon (fiery phoenix on a dark background), redesigned splash screen, a Phoenix Planner menu-bar logo, and a fresh icon set for the main top-level tabs in both dark and light variants. The Connect and Disconnect plugs are redrawn in a cleaner, flat style. The port, baud and vehicle boxes beside them are flat in the theme: a thin border, in the accent while focused, a chevron for the drop-down button, a dark field even while disabled, and list rows picked out in the accent; the baud box shows only for a link with a baud rate (not UDP, TCP, the web socket or AUTO), and Link Stats is "Stats", leaving the vehicle box the rest of its row.
 
 ## Plane & Copter Default Icons
 Tornado and Proton aircraft are the default rendered icons for plane and copter vehicle classes. Users can also drop in a custom aircraft icon image to override per-vehicle defaults entirely.
@@ -384,26 +384,26 @@ Behaviour that differs from upstream because the fork fixed it:
 # Auto-Update Pipeline
 
 ## CI Workflow
-GitHub Actions builds Release and Debug, packages an MSI (`TitanPlanner-Installer.msi`) and zip, computes `checksums.txt` and `version.txt`, and publishes:
+GitHub Actions builds Release and Debug, packages an MSI (`PhoenixPlanner-Installer.msi`) and zip, computes `checksums.txt` and `version.txt`, and publishes:
 - A **`development-build`** prerelease on every push to `development`
-- A **`TitanPlanner-<version>`** stable release on every push to `master`
-- Each release's notes list every commit since the last `TitanPlanner-*` release (for the development build, everything it has that the newest release doesn't, so they read as the next release's would), with the fork's commits first and the commits brought in from upstream in a collapsed section. The same notes are published as the release's `ChangeLog.txt`. `.github/scripts/release-notes.sh <development|master>` previews them locally
+- A **`PhoenixPlanner-<version>`** stable release on every push to `master`
+- Each release's notes list every commit since the last `PhoenixPlanner-*` release (for the development build, everything it has that the newest release doesn't, so they read as the next release's would), with the fork's commits first and the commits brought in from upstream in a collapsed section. The same notes are published as the release's `ChangeLog.txt`. `.github/scripts/release-notes.sh <development|master>` previews them locally
 - Upstream's Linux and macOS workflows build here too, but their `linux-latest` / `osxlatest` prereleases are only published from the ArduPilot repository, so this fork's Releases page stays limited to the two channels above
 
 ## In-App Updater
-Reads `version.txt` from the channel URL (stable or Dev) and compares as `System.Version`. When a newer build exists it streams only the files that differ straight out of the release zip (`TitanPlanner.zip`) with HTTP range requests, files lying next to each other in the zip in one request, checks each file's MD5 against `checksums.txt`, then hands off to `Updater.exe` for the in-place swap, which waits for the planner to exit first. The swap runs as the signed-in user with no admin prompt (the installer opens the install folder to everyone), and asks for admin only where the folder refuses it; the planner it restarts runs as the user. Both channels use the same path. The download is shown as the SITL one is: the file coming, a bar that moves with every byte, and the files, megabytes, speed and time left, with Escape or the X to cancel. A development build checks the development channel on every launch, so a new dev build is offered as soon as it's published; a release offers a newer release once a day. Turning on Dev updates checks for a development build right away. The Updates box in Planner settings shows the running build, its date and how many releases behind the latest it is, and whether a newer development build is out. A new version is offered in a notice in the middle of the main window rather than a dialog, so a launch's parameter download and the rest carry on under it: it names the version, says what updating does, lists the five latest changes from the release's notes with a link to the rest, and has Update now and Not now. The splash screen and title bar show the single build-stamped version (e.g. `1.3.9615.29424`) that the updater compares against.
+Reads `version.txt` from the channel URL (stable or Dev) and compares as `System.Version`. When a newer build exists it streams only the files that differ straight out of the release zip (`PhoenixPlanner.zip`) with HTTP range requests, files lying next to each other in the zip in one request, checks each file's MD5 against `checksums.txt`, then hands off to `Updater.exe` for the in-place swap, which waits for the planner to exit first. The swap runs as the signed-in user with no admin prompt (the installer opens the install folder to everyone), and asks for admin only where the folder refuses it; the planner it restarts runs as the user. Both channels use the same path. The download is shown as the SITL one is: the file coming, a bar that moves with every byte, and the files, megabytes, speed and time left, with Escape or the X to cancel. A development build checks the development channel on every launch, so a new dev build is offered as soon as it's published; a release offers a newer release once a day. Turning on Dev updates checks for a development build right away. The Updates box in Planner settings shows the running build, its date and how many releases behind the latest it is, and whether a newer development build is out. A new version is offered in a notice in the middle of the main window rather than a dialog, so a launch's parameter download and the rest carry on under it: it names the version, says what updating does, lists the five latest changes from the release's notes with a link to the rest, and has Update now and Not now. The splash screen and title bar show the single build-stamped version (e.g. `1.3.9615.29424`) that the updater compares against.
 
 ---
 
 # Installation & Data Folders
 
 ## Its Own Product
-The MSI installs **TitanPlanner** as a product of its own: `Program Files\TitanPlanner`, a TitanPlanner Start-menu folder and uninstall entry, and its own Windows upgrade code. Log file associations use `TitanPlanner.*` ProgIds, and the window title reads "TitanPlanner".
+The MSI installs **Phoenix Planner** as a product of its own: `Program Files\PhoenixPlanner`, a Phoenix Planner Start-menu folder and uninstall entry, and its own Windows upgrade code. Log file associations use `PhoenixPlanner.*` ProgIds, and the window title reads "Phoenix Planner".
 
-Older TitanPlanner installers used the identity of stock ArduPilot Mission Planner. The TitanPlanner MSI removes such an install only when it is TitanPlanner, recognised by `TitanDynamics.mpsystheme` in `Program Files (x86)\Mission Planner`, so upgrading from an older TitanPlanner needs no manual uninstall while a stock Mission Planner install is left alone. An older TitanPlanner installed to a custom folder is not detected and stays installed alongside. Nothing removes TitanPlanner except its own uninstaller: stock Mission Planner's installer and the NextVision edition install alongside it.
+The Phoenix Planner MSI removes an older TitanPlanner install (recognised by `TitanDynamics.mpsystheme`) and older installs that used the identity of stock ArduPilot Mission Planner (recognised by `TitanDynamics.mpsystheme` in `Program Files (x86)\Mission Planner`), so upgrading needs no manual uninstall while a stock Mission Planner install is left alone. An older install in a custom folder is not detected and stays installed alongside. Nothing removes Phoenix Planner except its own uninstaller: stock Mission Planner's installer and the NextVision edition install alongside it.
 
 ## Its Own Data Folders
-Settings, logs, map tiles, offline maps, elevation data and caches live in `ProgramData\TitanPlanner` and `Documents\TitanPlanner` instead of the `Mission Planner` folders shared with stock Mission Planner. On first launch TitanPlanner copies everything over from the `Mission Planner` folders: settings and configuration profiles before startup continues, and the rest (which can be gigabytes of map tiles) on a low-priority background thread that resumes on the next launch if interrupted. Nothing is moved or deleted, files already in the new folders are never overwritten, and if the disk lacks space for the copy it says so and retries on a later launch.
+Settings, logs, map tiles, offline maps, elevation data and caches live in `ProgramData\PhoenixPlanner` and `Documents\PhoenixPlanner` instead of the `Mission Planner` folders shared with stock Mission Planner. On first launch Phoenix Planner copies everything over from the previous folders (`TitanPlanner`, then `Mission Planner`): settings and configuration profiles before startup continues, and the rest (which can be gigabytes of map tiles) on a low-priority background thread that resumes on the next launch if interrupted. Nothing is moved or deleted, files already in the new folders are never overwritten, and if the disk lacks space for the copy it says so and retries on a later launch.
 
 ---
 
@@ -417,10 +417,10 @@ Settings, logs, map tiles, offline maps, elevation data and caches live in `Prog
 - Revamped Telemetry Log tab
 - Logs tab combining Dataflash + Telemetry views
 - **Copy** button on the error dialog: puts the error and the build version on the clipboard for pasting into a report
-- Custom upgrade-path logic so existing original Mission Planner users transition cleanly to the Titan Dynamics edition (theme, default tab visibility, settings migration)
+- Custom upgrade-path logic so existing original Mission Planner and TitanPlanner users transition cleanly to Phoenix Planner (theme, default tab visibility, settings migration)
 - No console window behind the main exe
 - The top menu highlights the screen being shown, including after SITL starts and on connect
-- Anonymous usage statistics (screens opened, firmware uploads, load and flashing times, errors) go to Titan Dynamics through PostHog, in place of upstream's Google Analytics; **Opt out of anonymous statistics** in the Planner settings stops them
+- Anonymous usage statistics (screens opened, firmware uploads, load and flashing times, errors, flights) through PostHog, in place of upstream's Google Analytics; they are off unless a PostHog project key is configured, and **Opt out of anonymous statistics** in the Planner settings stops them
 - The statistics include each vehicle's flights, drives and dives, from arming to disarming: the kind of vehicle, firmware, board and frame, the battery, GPS and link as it armed, and the time in the air or under way, distance, height, speeds, battery used, modes flown and any failsafes. They contain no location
 - A summary after each flight, drive or dive of over a minute and 100 m: the time armed and in the air, distance, farthest from home, height, speeds, battery used and voltage, efficiency, modes flown and alerts, in the display's units. **Show a flight summary on disarm** in the Planner settings (on by default) turns it off, as does its own Show me again
 

@@ -127,13 +127,13 @@ namespace MissionPlanner.Controls
             var title = dev
                 ? "A new Dev build is available"
                 : available != null
-                    ? "TitanPlanner " + available + " is available"
-                    : "A new version of TitanPlanner is available";
+                    ? "Phoenix Planner " + available + " is available"
+                    : "A new version of Phoenix Planner is available";
             Line(title, new Font("Segoe UI", 12F, FontStyle.Bold), new Padding(0, 0, 0, 4));
 
             var running = "You're running " + current + ", built " + MissionPlanner.Utilities.Update.BuildDate(current).ToString("d MMM yyyy") + ".";
             var detail = dev && available != null ? "Dev build " + available + " is ready. " + running : running;
-            Line(detail + " Updating closes TitanPlanner, installs the new version and starts it again.", Font,
+            Line(detail + " Updating closes Phoenix Planner, installs the new version and starts it again.", Font,
                 new Padding(0, 0, 0, 12), dim: true);
 
             if (changes != null && changes.Count > 0)

@@ -16,7 +16,7 @@ using Newtonsoft.Json;
 namespace MissionPlanner.Utilities
 {
     /// <summary>
-    /// Anonymous usage statistics, sent to PostHog: the screens opened, firmware uploads, timings, exceptions and the
+    /// Anonymous usage statistics, sent to PostHog when an API key is configured (<see cref="ApiKey"/>): the screens opened, firmware uploads, timings, exceptions and the
     /// app's own events (the vehicles' flights, <c>MissionPlanner.Utilities.FlightTracking</c>), under
     /// the install's random id (<see cref="cid"/>) and without a person profile. They wait in a queue and go in batches
     /// from the thread pool; a failed send is dropped, and nothing is sent while <see cref="OptOut"/> is set.
@@ -26,8 +26,10 @@ namespace MissionPlanner.Utilities
         private static readonly ILog log =
      LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        // the PostHog project's API key: public and write-only, it can only add events
-        const string ApiKey = "phc_pP9pQBtwqPpyX3efnSbPajeEwurroy9drLNTg9XgXcyb";
+        // the PostHog project's API key: public and write-only, it can only add events.
+        // Phoenix Planner leaves this empty so nothing is sent to Titan Dynamics' PostHog project:
+        // set your own project key here to enable anonymous usage statistics again.
+        const string ApiKey = "";
 
         // the project is on PostHog's US cloud
         const string Host = "https://us.i.posthog.com";
@@ -320,7 +322,7 @@ namespace MissionPlanner.Utilities
             {
                 distinctId = null;
 
-                if (OptOut)
+                if (OptOut || string.IsNullOrEmpty(ApiKey))
                     queue.Clear();
 
                 if (queue.Count == 0 || cid == Guid.Empty)

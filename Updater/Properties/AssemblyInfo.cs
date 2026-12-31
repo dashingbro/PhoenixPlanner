@@ -5,12 +5,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("Updater")]
+[assembly: AssemblyTitle("Phoenix Planner Updater")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Michael Oborne")]
-[assembly: AssemblyProduct("Updater")]
-[assembly: AssemblyCopyright("Copyright © Michael Oborne 2010")]
+[assembly: AssemblyCompany("Phoenix Planner")]
+[assembly: AssemblyProduct("Phoenix Planner Updater")]
+[assembly: AssemblyCopyright("Copyright © Michael Oborne 2010-2024; Phoenix Planner contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

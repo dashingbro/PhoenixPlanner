@@ -221,7 +221,7 @@ namespace MissionPlanner.ArduPilot
 
             using (var sha = SHA256.Create())
             {
-                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes("TitanPlanner vehicle " + source));
+                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes("PhoenixPlanner vehicle " + source));
                 return BitConverter.ToString(hash, 0, 8).Replace("-", "").ToLowerInvariant();
             }
         }

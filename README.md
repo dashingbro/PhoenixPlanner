@@ -1,24 +1,19 @@
-# Mission Planner - Titan Dynamics Edition
+# Phoenix Planner
 
 <p align="center">
-   <img width="300" height="300" alt="icon" src=".github/icon.png"/><br><br>
-   A customized fork of <a href="https://github.com/ArduPilot/MissionPlanner">Mission Planner</a> with enhanced UI/UX and ease-of-use improvements
-   <br><br>
-   <img width="2560" height="1540" alt="image" src="https://github.com/user-attachments/assets/48d6ee95-7541-4f7f-8d8f-737ff875b205" /><br><br>
-   <img width="1299" height="1056" alt="image" src="https://github.com/user-attachments/assets/ef922968-cc05-4402-bb51-fa37d8a365df" /><br><br>
-   <img width="1278" height="809" alt="image" src="https://github.com/user-attachments/assets/d82c06ba-66a9-4a49-998e-9ab056a240e0" /><br><br>
-   <img width="1718" height="1093" alt="image" src="https://github.com/user-attachments/assets/0afb4ca6-5123-49fb-bb2a-0c4430df698f" /><br><br>
-   <img width="2560" height="1540" alt="image" src="https://github.com/user-attachments/assets/cdd2846e-2a46-4963-8d83-7ad75d65931f" /><br><br>
-   <img width="2560" height="1540" alt="image" src="https://github.com/user-attachments/assets/6e3d361a-c47b-4b39-bf4b-3a560809b787" /><br>
+   <img width="300" height="300" alt="Phoenix Planner icon" src=".github/icon.png"/><br><br>
+   A customized fork of <a href="https://github.com/ArduPilot/MissionPlanner">Mission Planner</a> based on
+   <a href="https://github.com/Titan-Dynamics/TitanPlanner">TitanPlanner</a> by Titan Dynamics, with a new
+   Phoenix Planner identity (icon, splash screen and menu logo) and enhanced UI/UX.
 </p>
 
 ---
 
 ## Enhancements
 
-This fork implements every feature we've always yearned for with considerable UI/UX upgrades, a reworked HUD, a real-time 3D map with vehicle rendering (and ADSB), an overhauled parameter editor and tab layout, a Betaflight-style motor setup, USB auto-connect, offline map packs for air-gapped planning, a one-click fixed wing autoland sequence, several aircraft flown from one ground station with a stacked orbit command, and dozens of large improvements throughout the app.
+This fork builds on TitanPlanner and implements every feature we've always yearned for with considerable UI/UX upgrades, a reworked HUD, a real-time 3D map with vehicle rendering (and ADSB), an overhauled parameter editor and tab layout, a Betaflight-style motor setup, USB auto-connect, offline map packs for air-gapped planning, a one-click fixed wing autoland sequence, several aircraft flown from one ground station with a stacked orbit command, and dozens of large improvements throughout the app.
 
-**See [CHANGES.md](CHANGES.md) for the full list of features and fixes added in this fork.**
+**See [CHANGES.md](CHANGES.md) for the full list of features and fixes in this fork.**
 
 ---
 
@@ -26,15 +21,19 @@ This fork implements every feature we've always yearned for with considerable UI
 
 ### Windows (Recommended)
 
-Grab the latest installer from [Releases](https://github.com/Titan-Dynamics/TitanPlanner/releases/latest). The app will notify you on updates from then on.
+Grab the latest installer from [Releases](https://github.com/dashingbro/PhoenixPlanner/releases/latest). The app will notify you on updates from then on.
+
+
+> **Builds:** GitHub Actions (`.github/workflows/main.yml`) builds and publishes the installer
+> (`PhoenixPlanner-Installer.msi`) and `PhoenixPlanner.zip` to Releases on every push to `master`.
 
 ### Building from Source
 
 Requires Visual Studio 2022.
 
 ```bash
-git clone https://github.com/Titan-Dynamics/TitanPlanner.git
-cd TitanPlanner
+git clone https://github.com/dashingbro/PhoenixPlanner.git
+cd PhoenixPlanner
 git submodule update --init
 ```
 
@@ -71,12 +70,16 @@ See [Linux/README.md](Linux/README.md) for the upstream build (`./Linux/build.sh
 - Live ADS-B traffic: [adsb.fi](https://adsb.fi) open data (personal, non-commercial use)
 - Motor frame diagrams: [ArduPilot documentation](https://ardupilot.org/copter/docs/connect-escs-and-motors.html) (CC BY-SA 3.0), shipped in `MotorFrames/`
 
-## Upstream
+## Upstream & Credits
 
-- Upstream repository: https://github.com/ArduPilot/MissionPlanner
+- Upstream repository: [ArduPilot/MissionPlanner](https://github.com/ArduPilot/MissionPlanner)
+- TitanPlanner fork: [Titan-Dynamics/TitanPlanner](https://github.com/Titan-Dynamics/TitanPlanner) by Titan Dynamics
 - ArduPilot website: http://ardupilot.org/planner/
 - Forum: http://discuss.ardupilot.org/c/ground-control-software/mission-planner
 
+Phoenix Planner is a rebrand of TitanPlanner. The Phoenix Planner name, icon, splash screen and menu logo
+are its own branding; all credit for the underlying fork and Mission Planner belongs to their authors.
+
 ## License
 
-See [COPYING.txt](COPYING.txt).
+See [COPYING.txt](COPYING.txt) (GPL-3.0).

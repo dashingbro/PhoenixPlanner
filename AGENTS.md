@@ -39,10 +39,10 @@ single most important thing to understand before touching shared code.
 
 GitHub Actions (`.github/workflows/main.yml` = "DotNet Build", plus `android.yml`, `linux.yml`,
 `mac.yml`). `main.yml` builds the solution on Windows, runs the `Sysid32Tests`, packages an MSI
-and `TitanPlanner.zip` with `checksums.txt` / `version.txt`, and publishes a `development-build`
-prerelease on pushes to `development` and a `TitanPlanner-<version>` release on pushes to
+and `PhoenixPlanner.zip` with `checksums.txt` / `version.txt`, and publishes a `development-build`
+prerelease on pushes to `development` and a `PhoenixPlanner-<version>` release on pushes to
 `master`; the in-app updater reads those. Release notes (body and the `ChangeLog.txt` asset) come
-from `.github/scripts/release-notes.sh`: every commit since the last `TitanPlanner-*` release (for
+from `.github/scripts/release-notes.sh`: every commit since the last `PhoenixPlanner-*` release (for
 the development build, what it has that the newest release doesn't), fork commits separated from
 upstream's. The Linux/macOS workflows build but only publish
 releases when running in the upstream ArduPilot repository.
@@ -135,9 +135,9 @@ The solution has ~93 projects; treat `ExtLibs/` as the bulk of the real function
   don't treat those as actionable warnings.
 - **`Resources/`** holds icons/images; themes are `*.mpsystheme` files driven by `ThemeManager.cs`.
 
-## TitanPlanner fork notes
+## Phoenix Planner fork notes
 
-This repository is the Titan Dynamics fork of Mission Planner. `CHANGES.md` is the feature-level
+This repository is the Phoenix Planner fork of Mission Planner, based on Titan Dynamics' TitanPlanner fork. `CHANGES.md` is the feature-level
 summary of everything the fork adds over upstream; update it (and `README.md` if user-facing)
 whenever a change lands. It is not a changelog: it describes what the fork does differently today,
 in short user-facing lines, so a reader can quickly see the major features and fixes. Leave out root
@@ -160,12 +160,14 @@ the git log has those. `ChangeLog.txt` is upstream's and is not maintained here.
   keep its `obj\` / `obj2\` excludes or the Xamarin-generated `FirmwareSelection.xaml.g.cs` is
   compiled twice. Keep `GenerateResourceUsePreserializedResources` on, or `dotnet build`/`dotnet test`
   fail. Both `plugins\` and `Plugins\` exist on disk; the csproj excludes both.
-- **Product identity and data folders.** The app is "TitanPlanner": its own MSI upgrade code and install
-  folder (`wix/Program.cs`) and its own data folders via `Settings.AppConfigName` (`app.config` for the
-  log files). On first launch
-  `DataFolderMigration` copies the previous folders (`Settings.PreviousAppConfigNames`, "Mission
-  Planner") into the new ones. The NextVision edition sets these to "TitanPlanner-NextVision" and
-  `{ "TitanPlanner", "Mission Planner" }`, so those lines differ between the two repos by design.
+- **Product identity and data folders.** The app is "Phoenix Planner" (`PhoenixPlanner` for folders,
+  zip, MSI and tags; the exe stays `MissionPlanner.exe`): its own MSI upgrade code and install folder
+  (`wix/Program.cs`, which also removes a prior TitanPlanner install by `TitanDynamics.mpsystheme`), its
+  own data folders via `Settings.AppConfigName` (`app.config` for the log files), and the bundled theme
+  `PhoenixPlanner.mpsystheme`. On first launch `DataFolderMigration` copies the previous folders
+  (`Settings.PreviousAppConfigNames`: `"TitanPlanner"`, then `"Mission Planner"`) into the new ones.
+  Release/update URLs point at `github.com/dashingbro/PhoenixPlanner`; CI (`.github/workflows/main.yml`)
+  publishes `PhoenixPlanner-Installer.msi` and `PhoenixPlanner.zip` on every push to `master`.
 - **3D map.** `Controls/Map3D/` is the 3D view (excluded from the LIB build). `Terrain/` streams satellite
   terrain: `TerrainQuadtree` picks tiles by screen-space error, up to a finest zoom set by the camera's height
   (`SelectionParams.MaxZoomFor`), `TileLoader` fetches imagery (through the shared GMap cache), samples SRTM
@@ -297,9 +299,9 @@ the git log has those. `ChangeLog.txt` is upstream's and is not maintained here.
   checks aren't logged. Config, Planner's Reset (`Program.RestartResettingSettings`) closes the window and,
   once `Application.Run` returns, starts the app again with `/resetsettings <pid>`; that run waits for the old process
   to exit (it saves its settings as it closes), then, before anything reads `Settings`, `Settings.ResetCurrentConfig`
-  keeps the current profile's file as a `.bak` and leaves it empty, so `HandleTDEditionUpgrade` sets up a first run.
+  keeps the current profile's file as a `.bak` and leaves it empty, so `HandlePhoenixEditionUpgrade` sets up a first run.
 - **Updates.** `Update.DoUpdate` hashes the installed files against the release's `checksums.txt` and fetches the
-  differing ones out of `TitanPlanner.zip` with `Utilities/UpdateDownload`: it reads the zip's central directory by
+  differing ones out of `PhoenixPlanner.zip` with `Utilities/UpdateDownload`: it reads the zip's central directory by
   HTTP range, then each changed file's bytes (files near each other in one request) into a `.new` for `Updater.exe`,
   counting every byte for `Controls/DownloadDialog` (the SITL download's window; both are `IDownloadProgress`). The
   zip reading and request planning are pure, tested in `MissionPlannerTests/Utilities/UpdateDownloadTests.cs`.

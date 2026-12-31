@@ -295,7 +295,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         }
 
         /// <summary>
-        /// Reset: once confirmed, TitanPlanner closes and starts again with the settings in use (the
+        /// Reset: once confirmed, Phoenix Planner closes and starts again with the settings in use (the
         /// current profile's) back to their defaults, as at a first launch (Program.RestartResettingSettings).
         /// </summary>
         private void ResetAllSettings()
@@ -303,7 +303,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var profile = Settings.CurrentConfigName;
             var question = "Reset all settings to their defaults" +
                            (profile != "Default" ? " in the '" + profile + "' profile" : "") +
-                           "?\n\nTitanPlanner will close and start again.";
+                           "?\n\nPhoenix Planner will close and start again.";
             if (CustomMessageBox.Show(question, "Reset All Settings", MessageBoxButtons.YesNo) != (int) DialogResult.Yes)
                 return;
 
@@ -445,7 +445,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         {
             try
             {
-                Process.Start(new ProcessStartInfo("https://github.com/Titan-Dynamics/TitanPlanner/releases")
+                Process.Start(new ProcessStartInfo("https://github.com/dashingbro/PhoenixPlanner/releases")
                 {
                     UseShellExecute = true
                 });

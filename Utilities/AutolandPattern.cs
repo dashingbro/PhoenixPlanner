@@ -179,7 +179,7 @@ namespace MissionPlanner.Utilities
     }
 
     /// <summary>
-    /// A fixed wing autoland sequence, as TitanGroundControl's landing pattern but with the whole circuit: a loiter
+    /// A fixed wing autoland sequence with the whole circuit: a loiter
     /// to the hold altitude past the far end of the landing box, a downwind leg to the right of the final approach line
     /// that starts where the loiter touches it, a flat base leg, and a final approach that crosses the box's near short
     /// end and lands in its middle.

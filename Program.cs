@@ -196,13 +196,13 @@ namespace MissionPlanner
             return string.Concat(filename.Split(Path.GetInvalidFileNameChars()));
         }
 
-        private static void HandleTDEditionUpgrade()
+        private static void HandlePhoenixEditionUpgrade()
         {
-            // Check for Titan Dynamics edition - if not set, this is a new install or upgrade from original Mission Planner
-            if (Settings.Instance["td_edition"] == null)
+            // Check for Phoenix Planner edition - if not set, this is a new install or upgrade from original Mission Planner
+            if (Settings.Instance["phoenix_edition"] == null)
             {
-                // Set Titan Dynamics default theme
-                Settings.Instance["theme"] = "titandynamics.mpsystheme";
+                // Set Phoenix Planner default theme
+                Settings.Instance["theme"] = "PhoenixPlanner.mpsystheme";
 
                 // Show tabs by default
                 Settings.Instance["displayParamsTab"] = "true";
@@ -210,19 +210,19 @@ namespace MissionPlanner
                 Settings.Instance["displayTuningTab"] = "true";
                 Settings.Instance["displayInspectorTab"] = "true";
 
-                Settings.Instance["td_edition"] = "true";
+                Settings.Instance["phoenix_edition"] = "true";
                 Settings.Instance.Save();
             }
         }
 
-        // the argument that starts TitanPlanner resetting its settings, with the last run's process id after it
+        // the argument that starts Phoenix Planner resetting its settings, with the last run's process id after it
         private const string ResetSettingsArg = "/resetsettings";
 
-        // set to start TitanPlanner again once it has closed, with its settings reset
+        // set to start Phoenix Planner again once it has closed, with its settings reset
         private static bool _restartResettingSettings;
 
         /// <summary>
-        /// Closes TitanPlanner and starts it again with the settings in use back to their defaults (Config, Planner's
+        /// Closes Phoenix Planner and starts it again with the settings in use back to their defaults (Config, Planner's
         /// Reset All Settings). The new run waits for this one to have closed, and saved its settings as it does, before
         /// it resets them (<see cref="ResetSettingsIfAsked"/>).
         /// </summary>
@@ -237,7 +237,7 @@ namespace MissionPlanner
                 _restartResettingSettings = false;
         }
 
-        // TitanPlanner started again, told to reset the settings once this run has gone
+        // Phoenix Planner started again, told to reset the settings once this run has gone
         private static void StartAgainResettingSettings()
         {
             try
@@ -306,7 +306,7 @@ namespace MissionPlanner
 
             // before anything reads Settings: bring settings over from the previous data folder
             DataFolderMigration.CopySettings();
-            HandleTDEditionUpgrade();
+            HandlePhoenixEditionUpgrade();
             Program.args = args;
             Console.WriteLine(
                 "If your error is about Microsoft.DirectX.DirectInput, please install the latest directx redist from here http://www.microsoft.com/en-us/download/details.aspx?id=35 \n\n");
@@ -403,7 +403,7 @@ namespace MissionPlanner
                 return;
             }
 
-            name = "TitanPlanner";
+            name = "Phoenix Planner";
 
             try
             {
@@ -474,7 +474,7 @@ namespace MissionPlanner
                 if (File.Exists(Settings.GetRunningDirectory() + "custom.mpsystheme"))
                     Settings.Instance["theme"] = "custom.mpsystheme";
                 else
-                    Settings.Instance["theme"] = "titandynamics.mpsystheme";
+                    Settings.Instance["theme"] = "PhoenixPlanner.mpsystheme";
             }
             ThemeManager.LoadTheme(Settings.Instance["theme"]);
 
