@@ -21,13 +21,10 @@ namespace MissionPlanner.Swarm.Sequence
 
             DG = new DroneGroup();
 
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    log.Debug("Add Drone " + MAV);
-                    DG.Drones.Add(new Drone() { MavState = MAV });
-                }
+                log.Debug("Add Drone " + vehicle.Mav);
+                DG.Drones.Add(new Drone() {MavState = vehicle.Mav});
             }
 
             thread = new Thread(mainloop) { IsBackground = true };

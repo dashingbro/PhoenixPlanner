@@ -33,30 +33,30 @@ namespace MissionPlanner.Swarm
             List<PointLatLngAlt> newpositions = PlanMove();
             int a = 0;
 
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
+                var mav = vehicle.Mav;
+                if (mav == Leader)
+                    continue;
+
+                // check we have a valid point for this mav
+                if (a < newpositions.Count)
                 {
-                    if (mav == Leader)
-                        continue;
+                    // get the point for this sepecific mav
+                    PointLatLngAlt target = newpositions[a];
 
-                    // check we have a valid point for this mav
-                    if (a < newpositions.Count)
+                    // send it
+                    vehicle.Port.setGuidedModeWP(mav.sysid, mav.compid, new Locationwp()
                     {
-                        // get the point for this sepecific mav
-                        PointLatLngAlt target = newpositions[a];
-
-                        // send it
-                        port.setGuidedModeWP(mav.sysid, mav.compid, new Locationwp()
-                        {
-                            alt = (float)target.Alt,
-                            lat = target.Lat,
-                            lng = target.Lng,
-                            id = (ushort)MAVLink.MAV_CMD.WAYPOINT,
-                            frame = (byte)MAVLink.MAV_FRAME.GLOBAL_RELATIVE_ALT
-                        });
-                    }
+                        alt = (float) target.Alt,
+                        lat = target.Lat,
+                        lng = target.Lng,
+                        id = (ushort) MAVLink.MAV_CMD.WAYPOINT,
+                        frame = (byte) MAVLink.MAV_FRAME.GLOBAL_RELATIVE_ALT
+                    });
                 }
+
+                a++;
             }
         }
 
@@ -65,12 +65,10 @@ namespace MissionPlanner.Swarm
             List<PointLatLngAlt> currentpos = new List<PointLatLngAlt>();
 
             // get current pos
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    currentpos.Add(new PointLatLngAlt(mav.cs.lat, mav.cs.lng, mav.cs.alt, ""));
-                }
+                var mav = vehicle.Mav;
+                currentpos.Add(new PointLatLngAlt(mav.cs.lat, mav.cs.lng, mav.cs.alt, ""));
             }
 
             // check they are not to close already

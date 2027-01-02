@@ -915,7 +915,7 @@ Mission Planner waits for 2 valid heartbeat packets before connecting
                         bool exit = false;
                         // get most seen hbs
                         var mostseenlist = hbhistory.GroupBy(s => MAVList.GetID(s.sysid, s.compid))
-                            .OrderByDescending(s => s.Count()).Where(s => s.Count() >= 2);
+                            .OrderByDescending(s => s.Count()).ThenBy(s => s.Key).Where(s => s.Count() >= 2);
                         foreach (var mostseen in mostseenlist)
                         {
                             // get count on most seen
@@ -6048,6 +6048,29 @@ Mission Planner waits for 2 valid heartbeat packets before connecting
         public bool getVersion(uint sysid, byte compid, bool responcerequired = true)
         {
             return getVersionAsync(sysid, compid, responcerequired).AwaitSync();
+        }
+
+        /// <summary>
+        /// Asks a system for its autopilot version. ArduPilot only forwards and emits a chained vehicle's telemetry
+        /// after traffic for that system has been seen, so probing brings the vehicles behind the first one onto the
+        /// link.
+        /// </summary>
+        public void ProbeSystem(uint sysid, byte compid = (byte) MAVLink.MAV_COMPONENT.MAV_COMP_ID_AUTOPILOT1)
+        {
+            if (BaseStream == null || !BaseStream.IsOpen || ReadOnly)
+                return;
+
+            var cmd = new mavlink_command_long_t
+            {
+                target_system = (byte) sysid,
+                target_component = compid,
+                command = (ushort) MAVLink.MAV_CMD.REQUEST_MESSAGE,
+                param1 = (float) MAVLink.MAVLINK_MSG_ID.AUTOPILOT_VERSION,
+                confirmation = 0
+            };
+
+            generatePacket((int) MAVLink.MAVLINK_MSG_ID.COMMAND_LONG, cmd, sysid, compid,
+                MAV != null && MAV.mavlinkv2, false);
         }
 
         public async Task<bool> getVersionAsync(uint sysid, byte compid, bool responcerequired = true)

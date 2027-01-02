@@ -73,12 +73,17 @@ namespace MissionPlanner.Mavlink
 
         public int Count
         {
-            get { return masterlist.Count; }
+            get
+            {
+                lock (locker)
+                    return masterlist.Count;
+            }
         }
 
         public List<ulong> GetRawIDS()
         {
-            return masterlist.Keys.ToList<ulong>();
+            lock (locker)
+                return masterlist.Keys.ToList<ulong>();
         }
 
         public void Clear()
@@ -142,7 +147,11 @@ namespace MissionPlanner.Mavlink
 
         public IEnumerator<MAVState> GetEnumerator()
         {
-            foreach (var key in masterlist.Values.ToArray())
+            MAVState[] copy;
+            lock (locker)
+                copy = masterlist.Values.ToArray();
+
+            foreach (var key in copy)
             {
                 yield return key;
             }

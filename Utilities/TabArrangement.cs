@@ -83,6 +83,19 @@ namespace MissionPlanner.Utilities
             return string.Concat(names.Select(a => a + ";"));
         }
 
+        /// <summary>The kept list without a tab name; a list that had it is kept again.</summary>
+        public static string Remove(string list, string name)
+        {
+            if (string.IsNullOrEmpty(list))
+                return list;
+
+            var names = Split(list);
+            if (!names.Remove(name))
+                return list;
+
+            return Join(names);
+        }
+
         private static List<string> Split(string list)
         {
             return string.IsNullOrEmpty(list)

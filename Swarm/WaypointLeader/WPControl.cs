@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using ZedGraph;
 
@@ -22,53 +23,41 @@ namespace MissionPlanner.Swarm.WaypointLeader
             DG.Drones.Clear();
         }
 
+        private void SyncDrones()
+        {
+            SwarmVehicles.SyncDrones(DG.Drones, mav => new Drone {MavState = mav});
+        }
+
         private void but_master_Click(object sender, EventArgs e)
         {
             DG.groundmaster = MainV2.comPort.MAV;
-
-            DG.Drones.Clear();
-
-            foreach (var port in MainV2.Comports)
-            {
-                foreach (var MAV in port.MAVlist)
-                {
-                    DG.Drones.Add(new Drone() { MavState = MAV });
-                }
-            }
+            SyncDrones();
         }
 
         private void but_arm_Click(object sender, EventArgs e)
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    MAV.parent.doARM(MAV.sysid, MAV.compid, true);
-                }
+                vehicle.Port.doARM(vehicle.Mav.sysid, vehicle.Mav.compid, true);
             }
         }
 
         private void but_takeoff_Click(object sender, EventArgs e)
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    MAV.parent.setMode(MAV.sysid, MAV.compid, "GUIDED");
+                var mav = vehicle.Mav;
+                vehicle.Port.setMode(mav.sysid, mav.compid, "GUIDED");
 
-                    MAV.parent.doCommand(MAV.sysid, MAV.compid, MAVLink.MAV_CMD.TAKEOFF, 0, 0, 0, 0, 0, 0, 5);
-                }
+                vehicle.Port.doCommand(mav.sysid, mav.compid, MAVLink.MAV_CMD.TAKEOFF, 0, 0, 0, 0, 0, 0, 5);
             }
         }
 
         private void but_auto_Click(object sender, EventArgs e)
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    MAV.parent.setMode(MAV.sysid, MAV.compid, "AUTO");
-                }
+                vehicle.Port.setMode(vehicle.Mav.sysid, vehicle.Mav.compid, "AUTO");
             }
         }
 
@@ -81,20 +70,16 @@ namespace MissionPlanner.Swarm.WaypointLeader
                 return;
             }
 
-            foreach (var port in MainV2.Comports)
+            if (SwarmVehicles.All().Any(v => v.Mav.cs.armed && v.Mav.cs.alt > 1))
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    if (MAV.cs.armed && MAV.cs.alt > 1)
-                    {
-                        var result = CustomMessageBox.Show("There appears to be a drone in the air at the moment. Are you sure you want to continue?", "continue", MessageBoxButtons.YesNo);
-                        if (result == (int)DialogResult.Yes)
-                            break;
-                        return;
-                    }
-                }
+                var result = CustomMessageBox.Show(
+                    "There appears to be a drone in the air at the moment. Are you sure you want to continue?",
+                    "continue", MessageBoxButtons.YesNo);
+                if (result != (int) DialogResult.Yes)
+                    return;
             }
 
+            SyncDrones();
             zedGraphControl1.AxisChange();
 
             //if (SwarmInterface != null)
@@ -118,129 +103,98 @@ namespace MissionPlanner.Swarm.WaypointLeader
 
         private void but_guided_Click(object sender, EventArgs e)
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    MAV.parent.setMode(MAV.sysid, MAV.compid, "GUIDED");
-                }
+                vehicle.Port.setMode(vehicle.Mav.sysid, vehicle.Mav.compid, "GUIDED");
             }
         }
 
         private void but_navguided_Click(object sender, EventArgs e)
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    MAV.parent.doCommand(MAV.sysid, MAV.compid, MAVLink.MAV_CMD.GUIDED_ENABLE, 1, 0, 0, 0, 0, 0, 0);
-                }
+                vehicle.Port.doCommand(vehicle.Mav.sysid, vehicle.Mav.compid, MAVLink.MAV_CMD.GUIDED_ENABLE, 1, 0, 0,
+                    0, 0, 0, 0);
             }
         }
 
         private void numericUpDown1_ValueChanged(object sender, EventArgs e)
         {
-            DG.Seperation = (double)numericUpDown1.Value;
+            DG.Seperation = (double) numericUpDown1.Value;
         }
 
         private void numericUpDown2_ValueChanged(object sender, EventArgs e)
         {
-            DG.Lead = (double)numericUpDown2.Value;
+            DG.Lead = (double) numericUpDown2.Value;
         }
 
         private void but_airmaster_Click(object sender, EventArgs e)
         {
             DG.airmaster = MainV2.comPort.MAV;
-
-            DG.Drones.Clear();
-
-            foreach (var port in MainV2.Comports)
-            {
-                foreach (var MAV in port.MAVlist)
-                {
-                    DG.Drones.Add(new Drone() { MavState = MAV });
-                }
-            }
+            SyncDrones();
         }
 
         private void timer1_Tick(object sender, EventArgs e)
         {
             txt_mode.Text = DG.CurrentMode.ToString();
+            var vehicles = SwarmVehicles.All();
 
             // clean up old
-            foreach (Control ctl in PNL_status.Controls)
+            foreach (var ctl in PNL_status.Controls.Cast<Control>().ToArray())
             {
-                var found = false;
-                foreach (var port in MainV2.Comports)
-                {
-                    foreach (var MAV in port.MAVlist)
-                    {
-                        if (ctl.Tag == MAV)
-                        {
-                            found = true;
-                        }
-                    }
-                }
-
+                var found = ctl.Tag is MAVState state && vehicles.Any(v => v.Mav == state);
                 if (!found)
+                {
+                    PNL_status.Controls.Remove(ctl);
                     ctl.Dispose();
+                }
             }
 
             // setup new
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in vehicles)
             {
-                foreach (var MAV in port.MAVlist)
+                var MAV = vehicle.Mav;
+                var status = PNL_status.Controls.OfType<Status>().FirstOrDefault(ctl => ctl.Tag == MAV);
+                if (status == null)
                 {
-                    bool exists = false;
-                    foreach (Control ctl in PNL_status.Controls)
-                    {
-                        if (ctl is Status && ctl.Tag == MAV)
-                        {
-                            exists = true;
-                            if (MAV.cs.gpsstatus < 3)
-                            {
-                                ((Status)ctl).GPS.Text = "Bad";
-                            }
-                            else if (MAV.cs.gpsstatus >= 3)
-                            {
-                                ((Status)ctl).GPS.Text = "OK " + Math.Max(MAV.cs.gpsstatus, MAV.cs.gpsstatus2);
-                            }
-                            ((Status)ctl).Armed.Text = MAV.cs.armed.ToString();
-                            ((Status)ctl).Mode.Text = MAV.cs.mode;
-                            ((Status)ctl).MAV.Text = String.Format("MAV {0}-{1}", MAV.sysid, MAV.compid);
-                            ((Status)ctl).Guided.Text = MAV.GuidedMode.x / 1e7 + "," + MAV.GuidedMode.y / 1e7 + "," +
-                                                         MAV.GuidedMode.z;
-                            ((Status)ctl).Location1.Text = MAV.cs.lat.ToString("0.00000") + "," + MAV.cs.lng.ToString("0.00000") + "," +
-                                                      MAV.cs.alt;
-                            ((Status)ctl).Speed.Text = MAV.cs.groundspeed.ToString("0.00");
+                    status = new Status {Tag = MAV};
+                    PNL_status.Controls.Add(status);
+                }
 
-                            if (MAV == DG.airmaster)
-                                ((Status)ctl).MAV.Text = String.Format("MAV {0}-{1} airmaster", MAV.sysid, MAV.compid);
+                if (MAV.cs.gpsstatus < 3)
+                {
+                    status.GPS.Text = "Bad";
+                }
+                else if (MAV.cs.gpsstatus >= 3)
+                {
+                    status.GPS.Text = "OK " + Math.Max(MAV.cs.gpsstatus, MAV.cs.gpsstatus2);
+                }
 
-                            if (MAV == DG.groundmaster)
-                                ((Status)ctl).MAV.Text = String.Format("MAV {0}-{1} groundmaster", MAV.sysid, MAV.compid);
+                status.Armed.Text = MAV.cs.armed.ToString();
+                status.Mode.Text = MAV.cs.mode;
+                status.MAV.Text = String.Format("MAV {0}-{1}", MAV.sysid, MAV.compid);
+                status.Guided.Text = MAV.GuidedMode.x / 1e7 + "," + MAV.GuidedMode.y / 1e7 + "," + MAV.GuidedMode.z;
+                status.Location1.Text = MAV.cs.lat.ToString("0.00000") + "," + MAV.cs.lng.ToString("0.00000") +
+                                        "," + MAV.cs.alt;
+                status.Speed.Text = MAV.cs.groundspeed.ToString("0.00");
 
-                            if (MAV == DG.airmaster || MAV == DG.groundmaster)
-                            {
-                                ((Status)ctl).ForeColor = Color.Red;
-                            }
-                            else
-                            {
-                                ((Status)ctl).ForeColor = Color.Black;
-                            }
-                        }
-                    }
+                if (MAV == DG.airmaster)
+                    status.MAV.Text = String.Format("MAV {0}-{1} airmaster", MAV.sysid, MAV.compid);
 
-                    if (!exists)
-                    {
-                        Status newstatus = new Status();
-                        newstatus.Tag = MAV;
-                        PNL_status.Controls.Add(newstatus);
-                    }
+                if (MAV == DG.groundmaster)
+                    status.MAV.Text = String.Format("MAV {0}-{1} groundmaster", MAV.sysid, MAV.compid);
+
+                if (MAV == DG.airmaster || MAV == DG.groundmaster)
+                {
+                    status.ForeColor = Color.Red;
+                }
+                else
+                {
+                    status.ForeColor = Color.Black;
                 }
             }
 
-            foreach (var drone in DG.Drones)
+            foreach (var drone in DG.Drones.ToArray())
             {
                 // check if curve exists
                 if (zedGraphControl1.GraphPane.CurveList["MAV " + drone.MavState.sysid.ToString()] == null)
@@ -250,7 +204,7 @@ namespace MissionPlanner.Swarm.WaypointLeader
                         // create the curve
                         zedGraphControl1.GraphPane.CurveList.Add(
                             new LineItem("MAV " + drone.MavState.sysid.ToString(),
-                                new PointPairList(new[] { (double)drone.PathIndex }, new[] { drone.Location.Alt }),
+                                new PointPairList(new[] {(double) drone.PathIndex}, new[] {drone.Location.Alt}),
                                 colours[zedGraphControl1.GraphPane.CurveList.Count % colours.Length],
                                 SymbolType.Triangle));
 
@@ -264,9 +218,11 @@ namespace MissionPlanner.Swarm.WaypointLeader
                     curve.Clear();
                     try
                     {
-                        curve.AddPoint((double)(drone.PathIndex * 0.1), drone.Location.Alt);
+                        curve.AddPoint((double) (drone.PathIndex * 0.1), drone.Location.Alt);
                     }
-                    catch { }
+                    catch
+                    {
+                    }
                 }
             }
 
@@ -293,18 +249,13 @@ namespace MissionPlanner.Swarm.WaypointLeader
 
         private void but_resetmode_Click(object sender, EventArgs e)
         {
-            foreach (var port in MainV2.Comports)
+            if (SwarmVehicles.All().Any(v => v.Mav.cs.armed && v.Mav.cs.alt > 1))
             {
-                foreach (var MAV in port.MAVlist)
-                {
-                    if (MAV.cs.armed && MAV.cs.alt > 1)
-                    {
-                        var result = CustomMessageBox.Show("There appears to be a drone in the air at the moment. Are you sure you want to continue?", "continue", MessageBoxButtons.YesNo);
-                        if (result == (int)DialogResult.Yes)
-                            break;
-                        return;
-                    }
-                }
+                var result = CustomMessageBox.Show(
+                    "There appears to be a drone in the air at the moment. Are you sure you want to continue?",
+                    "continue", MessageBoxButtons.YesNo);
+                if (result != (int) DialogResult.Yes)
+                    return;
             }
 
             DG.CurrentMode = DroneGroup.Mode.idle;
@@ -317,7 +268,7 @@ namespace MissionPlanner.Swarm.WaypointLeader
 
         private void num_useroffline_ValueChanged(object sender, EventArgs e)
         {
-            DG.OffPathTrigger = (double)num_useroffline.Value;
+            DG.OffPathTrigger = (double) num_useroffline.Value;
         }
 
         private void chk_V_CheckedChanged(object sender, EventArgs e)
@@ -327,7 +278,7 @@ namespace MissionPlanner.Swarm.WaypointLeader
 
         private void num_rtl_alt_ValueChanged(object sender, EventArgs e)
         {
-            DG.Takeoff_Land_alt_sep = (double)num_rtl_alt.Value;
+            DG.Takeoff_Land_alt_sep = (double) num_rtl_alt.Value;
         }
 
         private void chk_alt_interleave_CheckedChanged(object sender, EventArgs e)

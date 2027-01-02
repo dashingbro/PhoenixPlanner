@@ -20,56 +20,45 @@ namespace MissionPlanner.Swarm
 
         public void Arm()
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    if (mav == Leader)
-                        continue;
+                if (vehicle.Mav == Leader)
+                    continue;
 
-                    port.doARM(mav.sysid, mav.compid, true);
-                }
+                vehicle.Port.doARM(vehicle.Mav.sysid, vehicle.Mav.compid, true);
             }
         }
 
         public void Disarm()
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    if (mav == Leader)
-                        continue;
+                if (vehicle.Mav == Leader)
+                    continue;
 
-                    port.doARM(mav.sysid, mav.compid, false);
-                }
+                vehicle.Port.doARM(vehicle.Mav.sysid, vehicle.Mav.compid, false);
             }
         }
 
         public void Takeoff()
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    if (mav == Leader)
-                        continue;
+                if (vehicle.Mav == Leader)
+                    continue;
 
-                    port.setMode(mav.sysid, mav.compid, "GUIDED");
+                vehicle.Port.setMode(vehicle.Mav.sysid, vehicle.Mav.compid, "GUIDED");
 
-                    port.doCommand(mav.sysid, mav.compid, MAVLink.MAV_CMD.TAKEOFF, 0, 0, 0, 0, 0, 0, 5);
-                }
+                vehicle.Port.doCommand(vehicle.Mav.sysid, vehicle.Mav.compid, MAVLink.MAV_CMD.TAKEOFF, 0, 0, 0, 0,
+                    0, 0, 5);
             }
         }
 
         public void Land()
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    port.setMode(mav.sysid, mav.compid, "Land");
-                }
+                vehicle.Port.setMode(vehicle.Mav.sysid, vehicle.Mav.compid, "Land");
             }
         }
 
@@ -79,29 +68,23 @@ namespace MissionPlanner.Swarm
 
         public void GuidedMode()
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    if (mav == Leader)
-                        continue;
+                if (vehicle.Mav == Leader)
+                    continue;
 
-                    port.setMode(mav.sysid, mav.compid, "GUIDED");
-                }
+                vehicle.Port.setMode(vehicle.Mav.sysid, vehicle.Mav.compid, "GUIDED");
             }
         }
 
         public void AutoMode()
         {
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
-                {
-                    if (mav == Leader)
-                        continue;
+                if (vehicle.Mav == Leader)
+                    continue;
 
-                    port.setMode(mav.sysid, mav.compid, "AUTO");
-                }
+                vehicle.Port.setMode(vehicle.Mav.sysid, vehicle.Mav.compid, "AUTO");
             }
         }
 

@@ -15,6 +15,7 @@ namespace MissionPlanner.Utilities
     /// </summary>
     public class Settings
     {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         static Settings _instance;
 
         public static string AppConfigName { get; set; } = "PhoenixPlanner";
@@ -201,29 +202,11 @@ namespace MissionPlanner.Utilities
                 }
                 catch { }
 
-                // Load the config
-                using (XmlTextReader xmlreader = new XmlTextReader(filename))
-                {
-                    while (xmlreader.Read())
-                    {
-                        if (xmlreader.NodeType == XmlNodeType.Element)
-                        {
-                            try
-                            {
-                                switch (xmlreader.Name)
-                                {
-                                    case "Config":
-                                    case "xml":
-                                        break;
-                                    default:
-                                        config[xmlreader.Name] = xmlreader.ReadString();
-                                        break;
-                                }
-                            }
-                            catch { }
-                        }
-                    }
-                }
+                // Load the config, falling back to its backup if it is empty or unreadable
+                var loaded = new Dictionary<string, string>();
+                LoadConfigFile(filename, loaded);
+                foreach (var kv in loaded)
+                    config[kv.Key] = kv.Value;
 
                 CurrentConfigName = configName;
                 return true;
@@ -254,7 +237,30 @@ namespace MissionPlanner.Utilities
                     filename = Path.Combine(GetUserDataDirectory(), $"config_{configName}.xml");
                 }
 
-                using (XmlTextWriter xmlwriter = new XmlTextWriter(filename, Encoding.UTF8))
+                WriteConfig(filename);
+                CurrentConfigName = configName;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Writes the config to a temporary file and swaps it in, so a crash while saving can't leave a truncated or
+        /// zeroed config behind. The previous copy is kept as .bak for recovery if the swap is interrupted.
+        /// </summary>
+        private static void WriteConfig(string filename)
+        {
+            var dir = Path.GetDirectoryName(filename);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+
+            var temp = filename + ".tmp";
+            try
+            {
+                using (XmlTextWriter xmlwriter = new XmlTextWriter(temp, Encoding.UTF8))
                 {
                     xmlwriter.Formatting = Formatting.Indented;
                     xmlwriter.WriteStartDocument();
@@ -279,20 +285,140 @@ namespace MissionPlanner.Utilities
 
                             xmlwriter.WriteElementString(key, "" + config[key]);
                         }
-                        catch { }
+                        catch
+                        {
+                        }
                     }
 
                     xmlwriter.WriteEndElement();
                     xmlwriter.WriteEndDocument();
-                    xmlwriter.Close();
+                    xmlwriter.Flush();
                 }
 
-                CurrentConfigName = configName;
-                return true;
+                if (File.Exists(filename))
+                {
+                    try
+                    {
+                        File.Replace(temp, filename, filename + ".bak", true);
+                    }
+                    catch (Exception)
+                    {
+                        // some volumes don't support replacing in place: keep the old copy, then move the new one
+                        try
+                        {
+                            File.Copy(filename, filename + ".bak", true);
+                            File.Delete(filename);
+                            File.Move(temp, filename);
+                        }
+                        catch (Exception)
+                        {
+                            File.Copy(temp, filename, true);
+                            File.Delete(temp);
+                        }
+                    }
+                }
+                else
+                {
+                    File.Move(temp, filename);
+                }
             }
             catch
             {
+                try
+                {
+                    if (File.Exists(temp))
+                        File.Delete(temp);
+                }
+                catch
+                {
+                }
+
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Reads a config file into a fresh dictionary. Returns false when the file is empty, zeroed or not valid XML;
+        /// the caller can then fall back to its backup or defaults.
+        /// </summary>
+        private static bool TryReadConfig(string filename, Dictionary<string, string> values)
+        {
+            if (!File.Exists(filename))
                 return false;
+
+            var bytes = File.ReadAllBytes(filename);
+            var hasContent = false;
+            foreach (var b in bytes)
+            {
+                if (b != 0 && b != (byte) ' ' && b != (byte) '\t' && b != (byte) '\r' && b != (byte) '\n')
+                {
+                    hasContent = true;
+                    break;
+                }
+            }
+
+            if (!hasContent)
+                return false;
+
+            using (XmlTextReader xmlreader = new XmlTextReader(filename))
+            {
+                while (xmlreader.Read())
+                {
+                    if (xmlreader.NodeType != XmlNodeType.Element)
+                        continue;
+
+                    switch (xmlreader.Name)
+                    {
+                        case "Config":
+                        case "xml":
+                            break;
+                        default:
+                            values[xmlreader.Name] = xmlreader.ReadString();
+                            break;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private static void LoadConfigFile(string filename, Dictionary<string, string> values)
+        {
+            values.Clear();
+            try
+            {
+                if (TryReadConfig(filename, values))
+                    return;
+                throw new InvalidDataException("The settings file is empty or zeroed.");
+            }
+            catch (Exception ex)
+            {
+                log.Warn("Could not read settings " + filename, ex);
+                try
+                {
+                    File.Copy(filename, filename + DateTime.Now.toUnixTime() + ".failed", true);
+                }
+                catch
+                {
+                }
+
+                // fall back to the copy kept by the last successful save
+                values.Clear();
+                var backup = filename + ".bak";
+                try
+                {
+                    if (TryReadConfig(backup, values))
+                    {
+                        log.Info("Loaded settings from backup " + backup);
+                        return;
+                    }
+                }
+                catch (Exception backupEx)
+                {
+                    log.Warn("Could not read settings backup " + backup, backupEx);
+                }
+
+                values.Clear();
             }
         }
 
@@ -399,7 +525,8 @@ namespace MissionPlanner.Utilities
             get
             {
                 string dir = this["logdirectory"];
-                if (string.IsNullOrEmpty(dir))
+                // a migrated config can still point into a previous app's folder; use this app's own logs
+                if (string.IsNullOrEmpty(dir) || IsInPreviousAppFolder(dir))
                 {
                     dir = GetDefaultLogDir();
                 }
@@ -409,6 +536,34 @@ namespace MissionPlanner.Utilities
             {
                 this["logdirectory"] = value;
             }
+        }
+
+        /// <summary>Whether a path is inside one of the previous application's data folders.</summary>
+        public static bool IsInPreviousAppFolder(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+
+            try
+            {
+                var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                foreach (var name in PreviousAppConfigNames ?? new string[0])
+                {
+                    if (string.IsNullOrEmpty(name) || name == AppConfigName)
+                        continue;
+
+                    var previous = Path.GetFullPath(GetUserDataDirectoryFor(name))
+                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    if (full.Equals(previous, StringComparison.OrdinalIgnoreCase) ||
+                        full.StartsWith(previous + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+            catch
+            {
+            }
+
+            return false;
         }
 
         public int Count { get { return config.Count; } }
@@ -613,12 +768,17 @@ namespace MissionPlanner.Utilities
         /// <returns></returns>
         public static string GetUserDataDirectory()
         {
+            return GetUserDataDirectoryFor(AppConfigName);
+        }
+
+        private static string GetUserDataDirectoryFor(string appConfigName)
+        {
             if (CustomUserDataDirectory != "")
-                return CustomUserDataDirectory + Path.DirectorySeparatorChar + AppConfigName +
+                return CustomUserDataDirectory + Path.DirectorySeparatorChar + appConfigName +
                        Path.DirectorySeparatorChar;
 
             var oldApproachPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
-                Path.DirectorySeparatorChar + AppConfigName + Path.DirectorySeparatorChar;
+                Path.DirectorySeparatorChar + appConfigName + Path.DirectorySeparatorChar;
             var path = "";
             if (isUnix && !Directory.Exists(oldApproachPath)) // Do not use new AppData path if old path already exists
             {                                                 // E.g. do not migrate to new aproach if directory exists
@@ -629,7 +789,7 @@ namespace MissionPlanner.Utilities
                 path = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             }
 
-            path += Path.DirectorySeparatorChar + AppConfigName + Path.DirectorySeparatorChar;
+            path += Path.DirectorySeparatorChar + appConfigName + Path.DirectorySeparatorChar;
             return path;
         }
 
@@ -787,40 +947,10 @@ namespace MissionPlanner.Utilities
             if (!File.Exists(configFilePath))
                 return;
 
-            try
-            {
-                using (XmlTextReader xmlreader = new XmlTextReader(configFilePath))
-                {
-                    while (xmlreader.Read())
-                    {
-                        if (xmlreader.NodeType == XmlNodeType.Element)
-                        {
-                            try
-                            {
-                                switch (xmlreader.Name)
-                                {
-                                    case "Config":
-                                        break;
-                                    case "xml":
-                                        break;
-                                    default:
-                                        config[xmlreader.Name] = xmlreader.ReadString();
-                                        break;
-                                }
-                            }
-                            // silent fail on bad entry
-                            catch (Exception)
-                            {
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                File.Copy(GetConfigFullPath(), GetConfigFullPath() + DateTime.Now.toUnixTime() + ".failed", true);
-                throw;
-            }
+            var loaded = new Dictionary<string, string>();
+            LoadConfigFile(configFilePath, loaded);
+            foreach (var kv in loaded)
+                config[kv.Key] = kv.Value;
         }
 
         public void Save()
@@ -837,45 +967,7 @@ namespace MissionPlanner.Utilities
                 filename = GetConfigFullPath();
             }
 
-            using (XmlTextWriter xmlwriter = new XmlTextWriter(filename, Encoding.UTF8))
-            {
-                xmlwriter.Formatting = Formatting.Indented;
-
-                xmlwriter.WriteStartDocument();
-
-                xmlwriter.WriteStartElement("Config");
-
-                foreach (string key2 in config.Keys.OrderBy(a=>a))
-                {
-                    var key = key2;
-                    try
-                    {
-                        if (key.Contains("/"))
-                            key = key.Replace("/", "____");
-
-                        if (key == "" || key.Contains("/") || key.Contains(" ")
-                            || key.Contains("-") || key.Contains(":")
-                            || key.Contains(";") || key.Contains("@")
-                            || key.Contains("!") || key.Contains("#")
-                            || key.Contains("$") || key.Contains("%"))
-                        {
-                            Debugger.Break();
-                            Console.WriteLine("Bad config key " + key);
-                            continue;
-                        }
-
-                        xmlwriter.WriteElementString(key, ""+config[key]);
-                    }
-                    catch
-                    {
-                    }
-                }
-
-                xmlwriter.WriteEndElement();
-
-                xmlwriter.WriteEndDocument();
-                xmlwriter.Close();
-            }
+            WriteConfig(filename);
         }
 
         public void Remove(string key)

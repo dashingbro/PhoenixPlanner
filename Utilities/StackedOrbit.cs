@@ -26,6 +26,14 @@ namespace MissionPlanner.Utilities
         /// <summary>The least height of every slot above the ground at the center (a Terrain floor's height).</summary>
         public const double MinClearanceM = 30;
 
+        /// <summary>The least radius a copter orbit may be flown at from here.</summary>
+        public const double MinOrbitRadiusM = 10;
+
+        /// <summary>The range of speeds the ground station sends copters round an orbit at.</summary>
+        public const double MinCopterSpeedMps = 1;
+
+        public const double MaxCopterSpeedMps = 20;
+
         public class Aircraft
         {
             /// <summary>What the operator knows the aircraft by, for the messages.</summary>
@@ -177,6 +185,29 @@ namespace MissionPlanner.Utilities
                 Errors = errors,
                 Warnings = warnings
             };
+        }
+
+        /// <summary>The point on a copter orbit at an angle (radians clockwise from north).</summary>
+        public static PointLatLngAlt OrbitPoint(PointLatLngAlt centre, double radiusM, double angleRad)
+        {
+            return centre.newpos(angleRad * 180.0 / Math.PI, radiusM);
+        }
+
+        /// <summary>Why the copter orbit radius or speed can't be used; empty when they are.</summary>
+        public static List<string> ValidateCopterOrbit(double radiusM, double speedMps,
+            Func<double, string> formatAlt = null)
+        {
+            if (formatAlt == null)
+                formatAlt = m => m.ToString("0") + " m";
+
+            var errors = new List<string>();
+            if (!(radiusM >= MinOrbitRadiusM))
+                errors.Add("The copter orbit radius (" + formatAlt(radiusM) + ") is under the least allowed, " +
+                           formatAlt(MinOrbitRadiusM) + ".");
+            if (!(speedMps >= MinCopterSpeedMps) || speedMps > MaxCopterSpeedMps)
+                errors.Add("The copter orbit speed (" + formatAlt(speedMps) + "/s) has to be between " +
+                           formatAlt(MinCopterSpeedMps) + "/s and " + formatAlt(MaxCopterSpeedMps) + "/s.");
+            return errors;
         }
 
         /// <summary>

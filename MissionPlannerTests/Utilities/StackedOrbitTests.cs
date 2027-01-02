@@ -207,5 +207,36 @@ namespace MissionPlanner.Utilities.Tests
             CollectionAssert.AreEquivalent(new uint[] {1, 2, 3},
                 StackedOrbit.SendOrder(plan).Select(s => s.Aircraft.SysId).ToArray());
         }
+
+        [TestMethod]
+        public void CopterOrbitNeedsAUsableRadiusAndSpeed()
+        {
+            Assert.AreEqual(0, StackedOrbit.ValidateCopterOrbit(50, 5).Count);
+            Assert.AreEqual(0, StackedOrbit.ValidateCopterOrbit(10, 1).Count);
+            Assert.AreEqual(0, StackedOrbit.ValidateCopterOrbit(50, 20).Count);
+            Assert.AreEqual(1, StackedOrbit.ValidateCopterOrbit(5, 5).Count);
+            Assert.AreEqual(1, StackedOrbit.ValidateCopterOrbit(50, 0.5).Count);
+            Assert.AreEqual(1, StackedOrbit.ValidateCopterOrbit(50, 25).Count);
+            Assert.AreEqual(2, StackedOrbit.ValidateCopterOrbit(0, 0).Count);
+        }
+
+        [TestMethod]
+        public void OrbitPointsGoClockwiseFromNorth()
+        {
+            var centre = new PointLatLngAlt(-34.98106, 117.85201);
+            var radius = 50.0;
+
+            var north = StackedOrbit.OrbitPoint(centre, radius, 0);
+            var east = StackedOrbit.OrbitPoint(centre, radius, System.Math.PI / 2);
+            var south = StackedOrbit.OrbitPoint(centre, radius, System.Math.PI);
+            var west = StackedOrbit.OrbitPoint(centre, radius, 3 * System.Math.PI / 2);
+
+            Assert.IsTrue(north.Lat > centre.Lat && System.Math.Abs(north.Lng - centre.Lng) < 1e-6);
+            Assert.IsTrue(east.Lng > centre.Lng && System.Math.Abs(east.Lat - centre.Lat) < 1e-6);
+            Assert.IsTrue(south.Lat < centre.Lat && System.Math.Abs(south.Lng - centre.Lng) < 1e-6);
+            Assert.IsTrue(west.Lng < centre.Lng && System.Math.Abs(west.Lat - centre.Lat) < 1e-6);
+            Assert.AreEqual(radius, centre.GetDistance(north), 1.0);
+            Assert.AreEqual(radius, centre.GetDistance(east), 1.0);
+        }
     }
 }

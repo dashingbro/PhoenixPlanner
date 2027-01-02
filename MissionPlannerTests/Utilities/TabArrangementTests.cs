@@ -108,5 +108,15 @@ namespace MissionPlanner.Utilities.Tests
             Assert.AreEqual("tabQuick;tabParams;", TabArrangement.Join(new[] {"tabQuick", "tabParams"}));
             Assert.AreEqual("", TabArrangement.Join(new string[0]));
         }
+
+        [TestMethod]
+        public void RemoveTakesATabOutOfAKeptList()
+        {
+            Assert.AreEqual("tabQuick;tabParams;",
+                TabArrangement.Remove("tabSwarm;tabQuick;tabParams;", "tabSwarm"));
+            Assert.AreEqual("tabQuick;", TabArrangement.Remove("tabQuick;", "tabSwarm"));
+            Assert.IsNull(TabArrangement.Remove(null, "tabSwarm"));
+            Assert.AreEqual("", TabArrangement.Remove("tabSwarm;", "tabSwarm"));
+        }
     }
 }

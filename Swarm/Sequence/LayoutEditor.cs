@@ -434,6 +434,9 @@ namespace MissionPlanner.Swarm.Sequence
 
             controller.Start();
 
+            if (controller.DG.Drones.IsEmpty)
+                return;
+
             // get first homepos
             if (startpos == PointLatLngAlt.Zero)
             {

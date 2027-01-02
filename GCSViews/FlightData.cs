@@ -411,7 +411,10 @@ namespace MissionPlanner.GCSViews
         };
 
         private static readonly string[] MapTabDefaults = {"tab3DMap", "tabPagemessages", "tabParams", "tabLiveData"};
-        private static readonly string[] RemovedTabDefaults = {"tabGauges", "tabTransponder", "tabSwarm"};
+        private static readonly string[] RemovedTabDefaults = {"tabGauges", "tabTransponder"};
+
+        // one-time migration: earlier builds started the Swarm tab removed, so a saved layout has it in the removed list
+        private const string SettingsKeySwarmTabDefault = "FlightData_SwarmTabDefault";
         private const string MapTabOpenDefault = "tab3DMap";
         // the group the two strips share, for their tabs to be dragged between them
         private static readonly object TabGroup = new object();
@@ -1530,6 +1533,20 @@ namespace MissionPlanner.GCSViews
             return !TabListDisplay.ContainsKey(tabPage.Name) || TabListDisplay[tabPage.Name];
         }
 
+        // the Swarm tab was removed by default before; show it once for layouts saved with it removed
+        private void MigrateSwarmTabDefault()
+        {
+            if (Settings.Instance.GetBoolean(SettingsKeySwarmTabDefault, false))
+                return;
+
+            var removed = Settings.Instance[SettingsKeyRemovedTabs];
+            var clean = TabArrangement.Remove(removed, tabSwarm.Name);
+            if (clean != removed)
+                Settings.Instance[SettingsKeyRemovedTabs] = clean;
+
+            Settings.Instance[SettingsKeySwarmTabDefault] = "true";
+        }
+
         /// <summary>
         /// The tabs on each side as kept (TabArrangement), the open one under the map as it was left. They are put back
         /// only when that differs from what they show, so what's open stays open as the screen comes back.
@@ -1538,6 +1555,8 @@ namespace MissionPlanner.GCSViews
         {
             if (TabListOriginal == null || TabListOriginal.Count == 0)
                 return;
+
+            MigrateSwarmTabDefault();
 
             // the tabs that can show, in the screen's order
             var byName = new Dictionary<string, TabPage>();

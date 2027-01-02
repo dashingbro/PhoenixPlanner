@@ -1320,6 +1320,7 @@ SIM_DRIFT_TIME=0
 
             MainV2.View.ShowScreen(MainV2.View.screens[0].Name);
 
+            var primarySet = false;
             try
             {
                 Parallel.For(0, max + 1, (a) =>
@@ -1348,12 +1349,35 @@ SIM_DRIFT_TIME=0
                     {
                         MainV2.instance.doConnect(mav, "preset", "5760", false);
 
+                        if (mav.BaseStream == null || !mav.BaseStream.IsOpen)
+                            return;
+
                         lock (this)
-                            MainV2.Comports.Add(mav);
+                        {
+                            if (!MainV2.Comports.Contains(mav))
+                                MainV2.Comports.Add(mav);
+                            if (!primarySet)
+                            {
+                                primarySet = true;
+                                MainV2.comPort = mav;
+                            }
+                        }
 
                         try
                         {
-                            _ = mav.getParamListMavftpAsync(mav.sysidcurrent, (byte)mav.compidcurrent);
+                            var first = mav.MAV;
+                            VehicleParamLoader.Instance.ExternalStarted(mav, first);
+                            _ = mav.getParamListMavftpAsync(first.sysid, first.compid)
+                                .ContinueWith(t => VehicleParamLoader.Instance.ExternalFinished(mav, first));
+                            VehicleParamLoader.Instance.PortReady(mav);
+                        }
+                        catch
+                        {
+                        }
+
+                        try
+                        {
+                            MainV2._connectionControl.UpdateSysIDS();
                         }
                         catch
                         {
@@ -1405,6 +1429,9 @@ SIM_DRIFT_TIME=0
 
             var config= await GetDefaultConfig(model);
             max--;
+            var count = max + 1;
+            var batch = new System.Text.StringBuilder();
+            var shell = new System.Text.StringBuilder();
 
             for (int a = (int)max; a >= 0; a--)
             {
@@ -1461,11 +1488,9 @@ SIM_DRIFT_TIME=0
                 exestart.WindowStyle = ProcessWindowStyle.Minimized;
                 exestart.UseShellExecute = true;
 
-                File.AppendAllText(Settings.GetUserDataDirectory() + "sitl.bat",
-                    "mkdir " + (a + 1) + "\ncd " + (a + 1) + "\n" + @"""" + await exepath + @"""" + " " + extra + " &\n");
+                batch.Append("mkdir " + (a + 1) + "\ncd " + (a + 1) + "\n" + @"""" + await exepath + @"""" + " " + extra + " &\n");
 
-                File.AppendAllText(Settings.GetUserDataDirectory() + "sitl1.sh",
-                    "mkdir " + (a + 1) + "\ncd " + (a + 1) + "\n" + @"""../" +
+                shell.Append("mkdir " + (a + 1) + "\ncd " + (a + 1) + "\n" + @"""../" +
                     Path.GetFileName(await exepath).Replace("C:", "/mnt/c").Replace("\\", "/").Replace(".exe", ".elf") + @"""" + " " +
                     extra.Replace("C:", "/mnt/c").Replace("\\", "/") + " &\nsleep .3\ncd ..\n");
 
@@ -1473,6 +1498,9 @@ SIM_DRIFT_TIME=0
 
                 simulator.Add(System.Diagnostics.Process.Start(exestart));
             }
+
+            File.WriteAllText(Settings.GetUserDataDirectory() + "sitl.bat", batch.ToString());
+            File.WriteAllText(Settings.GetUserDataDirectory() + "sitl1.sh", shell.ToString());
 
             System.Threading.Thread.Sleep(2000);
 
@@ -1502,6 +1530,9 @@ SIM_DRIFT_TIME=0
                         _ = port.getParamListMavftpAsync(first.sysid, first.compid)
                             .ContinueWith(t => VehicleParamLoader.Instance.ExternalFinished(port, first));
                         VehicleParamLoader.Instance.PortReady(port);
+
+                        // ArduPilot only forwards a chained vehicle's telemetry once it has seen traffic for it
+                        VehicleDiscovery.EnsureProbed(port, (uint) Math.Max(1, Math.Min(255, count)));
                     }
                     catch
                     {

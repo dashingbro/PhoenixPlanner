@@ -12,8 +12,8 @@ namespace MissionPlanner.Swarm.FollowLeader
         public List<Drone> Drones = new List<Drone>();
         public MAVState airmaster;
         public MAVState groundmaster;
-        public Drone AirMasterDrone { get { return Drones.First(i => i.MavState == airmaster); } }
-        public Drone GroundMasterDrone { get { return Drones.First(i => i.MavState == groundmaster); } }
+        public Drone AirMasterDrone { get { return Drones.FirstOrDefault(i => i.MavState == airmaster); } }
+        public Drone GroundMasterDrone { get { return Drones.FirstOrDefault(i => i.MavState == groundmaster); } }
 
         public double Seperation { get; set; }
         public double Lead { get; set; }
@@ -28,8 +28,13 @@ namespace MissionPlanner.Swarm.FollowLeader
 
         public void UpdatePositions()
         {
+            var air = AirMasterDrone;
+            var ground = GroundMasterDrone;
+            if (air == null || ground == null)
+                return;
+
             // add new point to trail
-            trail.Add(new PointLatLngAlt(GroundMasterDrone.MavState.cs.lat, GroundMasterDrone.MavState.cs.lng, GroundMasterDrone.MavState.cs.alt, ""));
+            trail.Add(new PointLatLngAlt(ground.MavState.cs.lat, ground.MavState.cs.lng, ground.MavState.cs.alt, ""));
 
             while (trail.Count > 1000)
                 trail.RemoveAt(0);

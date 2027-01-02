@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace MissionPlanner.Swarm
@@ -8,6 +9,7 @@ namespace MissionPlanner.Swarm
     {
         FollowPath SwarmInterface = null;
         bool threadrun = false;
+        Dictionary<string, MAVState> mavStates = new Dictionary<string, MAVState>();
 
         public FollowPathControl()
         {
@@ -15,39 +17,60 @@ namespace MissionPlanner.Swarm
 
             SwarmInterface = new FollowPath();
 
-            Dictionary<String, MAVState> mavStates = new Dictionary<string, MAVState>();
-
-            foreach (var port in MainV2.Comports)
-            {
-                foreach (var mav in port.MAVlist)
-                {
-                    mavStates.Add(port.BaseStream.PortName + " " + mav.sysid + " " + mav.compid, mav);
-                }
-            }
-
-            if (mavStates.Count == 0)
-                return;
-
-            bindingSource1.DataSource = mavStates;
-
-            CMB_mavs.DataSource = bindingSource1;
-            CMB_mavs.ValueMember = "Value";
-            CMB_mavs.DisplayMember = "Key";
+            RefreshVehicleList();
 
             MessageBox.Show("this is beta, use at own risk");
 
             MissionPlanner.Utilities.Tracking.AddPage(this.GetType().ToString(), this.Text);
         }
 
-        private void CMB_mavs_SelectedIndexChanged(object sender, EventArgs e)
+        private void RefreshVehicleList()
         {
-            foreach (var port in MainV2.Comports)
+            var selected = CMB_mavs.SelectedValue as MAVState;
+            var map = new Dictionary<string, MAVState>();
+
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                if (port.ToString() == CMB_mavs.Text)
+                var key = SwarmVehicles.Label(vehicle.Port, vehicle.Mav);
+                var unique = key;
+                var n = 1;
+                while (map.ContainsKey(unique))
+                    unique = key + " #" + (++n);
+                map[unique] = vehicle.Mav;
+            }
+
+            var same = map.Count == mavStates.Count &&
+                       map.All(kv => mavStates.TryGetValue(kv.Key, out var old) && old == kv.Value);
+            if (same)
+                return;
+
+            mavStates = map;
+            bindingSource1.DataSource = mavStates;
+            CMB_mavs.DataSource = bindingSource1;
+            CMB_mavs.ValueMember = "Value";
+            CMB_mavs.DisplayMember = "Key";
+
+            if (selected != null)
+            {
+                foreach (var kv in mavStates)
                 {
-                    MainV2.comPort = port;
+                    if (kv.Value == selected)
+                    {
+                        CMB_mavs.SelectedValue = selected;
+                        break;
+                    }
                 }
             }
+        }
+
+        private void CMB_mavs_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (!(CMB_mavs.SelectedValue is MAVState mav) || mav.parent == null)
+                return;
+
+            MainV2.comPort = mav.parent;
+            mav.parent.sysidcurrent = mav.sysid;
+            mav.parent.compidcurrent = mav.compid;
         }
 
         private void BUT_Start_Click(object sender, EventArgs e)
@@ -151,39 +174,38 @@ namespace MissionPlanner.Swarm
 
         private void timer_status_Tick(object sender, EventArgs e)
         {
+            RefreshVehicleList();
+            var vehicles = SwarmVehicles.All();
+
             // clean up old
-            foreach (Control ctl in PNL_status.Controls)
+            foreach (var ctl in PNL_status.Controls.Cast<Control>().ToArray())
             {
-                if (!MainV2.Comports.Contains((MAVLinkInterface)ctl.Tag))
+                var match = ctl.Tag is MAVState state && vehicles.Any(v => v.Mav == state);
+                if (!match)
                 {
+                    PNL_status.Controls.Remove(ctl);
                     ctl.Dispose();
                 }
             }
 
             // setup new
-            foreach (var port in MainV2.Comports)
+            foreach (var vehicle in vehicles)
             {
-                bool exists = false;
-                foreach (Control ctl in PNL_status.Controls)
+                var mav = vehicle.Mav;
+                var status = PNL_status.Controls.OfType<Status>().FirstOrDefault(ctl => ctl.Tag == mav);
+                if (status == null)
                 {
-                    if (ctl is Status && ctl.Tag == port)
-                    {
-                        exists = true;
-                        ((Status)ctl).GPS.Text = port.MAV.cs.gpsstatus >= 3 ? "OK" : "Bad";
-                        ((Status)ctl).Armed.Text = port.MAV.cs.armed.ToString();
-                        ((Status)ctl).Mode.Text = port.MAV.cs.mode;
-                        ((Status)ctl).MAV.Text = port.ToString();
-                        ((Status)ctl).Guided.Text = port.MAV.GuidedMode.x / 1e7 + "," + port.MAV.GuidedMode.y / 1e7 + "," +
-                                                     port.MAV.GuidedMode.z;
-                    }
+                    status = new Status {Tag = mav};
+                    PNL_status.Controls.Add(status);
                 }
 
-                if (!exists)
-                {
-                    Status newstatus = new Status();
-                    newstatus.Tag = port;
-                    PNL_status.Controls.Add(newstatus);
-                }
+                status.GPS.Text = mav.cs.gpsstatus >= 3 ? "OK" : "Bad";
+                status.Armed.Text = mav.cs.armed.ToString();
+                status.Mode.Text = mav.cs.mode;
+                status.MAV.Text = SwarmVehicles.Label(vehicle.Port, mav);
+                status.Guided.Text = mav.GuidedMode.x / 1e7 + "," + mav.GuidedMode.y / 1e7 + "," +
+                                     mav.GuidedMode.z;
+                status.Location1.Text = mav.cs.lat + "," + mav.cs.lng + "," + mav.cs.alt;
             }
         }
     }

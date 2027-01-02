@@ -44,6 +44,7 @@ namespace MissionPlanner.Controls
 
                 // and the link's other vehicles, in the background
                 VehicleParamLoader.Instance.PortReady(mav);
+                VehicleDiscovery.EnsureProbed(mav);
 
                 MainV2._connectionControl.UpdateSysIDS();
             }

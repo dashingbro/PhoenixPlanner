@@ -7,18 +7,16 @@
 
         public void Start()
         {
-            foreach (var port in MainV2.Comports)
-            {
-                foreach (var MAV in port.MAVlist)
-                {
-                    DG.Drones.Add(new Drone() { MavState = MAV });
-                }
-            }
-
             if (threadrun == true)
             {
                 threadrun = false;
                 return;
+            }
+
+            DG.Drones.Clear();
+            foreach (var vehicle in SwarmVehicles.All())
+            {
+                DG.Drones.Add(new Drone() {MavState = vehicle.Mav});
             }
 
             new System.Threading.Thread(mainloop) { IsBackground = true }.Start();

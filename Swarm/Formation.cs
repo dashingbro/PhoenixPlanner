@@ -72,9 +72,10 @@ namespace MissionPlanner.Swarm
             //Console.WriteLine("Leader {0} {1} {2}", masterpos.Lat, masterpos.Lng, masterpos.Alt);
 
             int a = 0;
-            foreach (var port in MainV2.Comports.ToArray())
+            foreach (var vehicle in SwarmVehicles.All())
             {
-                foreach (var mav in port.MAVlist)
+                var port = vehicle.Port;
+                var mav = vehicle.Mav;
                 {
                     if (mav == Leader)
                         continue;
@@ -96,10 +97,11 @@ namespace MissionPlanner.Swarm
 
                         double heading = -Leader.cs.yaw;
 
-                        double length = offsets[mav].length();
+                        var offset = getOffsets(mav);
+                        double length = offset.length();
 
-                        var x = ((Vector3)offsets[mav]).x;
-                        var y = ((Vector3)offsets[mav]).y;
+                        var x = offset.x;
+                        var y = offset.y;
 
                         // add offsets to utm
                         p1[0] += x * Math.Cos(heading * MathHelper.deg2rad) - y * Math.Sin(heading * MathHelper.deg2rad);
@@ -111,7 +113,7 @@ namespace MissionPlanner.Swarm
 
                         target.Lat = point[1];
                         target.Lng = point[0];
-                        target.Alt += ((Vector3)offsets[mav]).z;
+                        target.Alt += offset.z;
 
                         if (mav.cs.firmware == Firmwares.ArduPlane)
                         {

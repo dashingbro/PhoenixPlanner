@@ -16,8 +16,8 @@ namespace MissionPlanner.Swarm.WaypointLeader
         public List<Drone> Drones = new List<Drone>();
         public MAVState airmaster;
         public MAVState groundmaster;
-        public Drone AirMasterDrone { get { return Drones.First(i => i.MavState == airmaster); } }
-        public Drone GroundMasterDrone { get { return Drones.First(i => i.MavState == groundmaster); } }
+        public Drone AirMasterDrone { get { return Drones.FirstOrDefault(i => i.MavState == airmaster); } }
+        public Drone GroundMasterDrone { get { return Drones.FirstOrDefault(i => i.MavState == groundmaster); } }
 
         public double Seperation { get; set; }
         public double Lead { get; set; }
@@ -57,6 +57,11 @@ namespace MissionPlanner.Swarm.WaypointLeader
         public void UpdatePositions()
         {
             if (airmaster == null || groundmaster == null)
+                return;
+
+            var air = AirMasterDrone;
+            var ground = GroundMasterDrone;
+            if (air == null || ground == null)
                 return;
 
             // get current positions and velocitys

@@ -1990,6 +1990,10 @@ namespace MissionPlanner
                 // reset connect time - for timeout functions
                 connecttime = DateTime.UtcNow;
 
+                // a vehicle behind another on the link shows in the system id list when it is first heard
+                comPort.MAVDetected -= comPort_MAVDetected;
+                comPort.MAVDetected += comPort_MAVDetected;
+
                 // do the connect
                 comPort.Open(false, skipconnectcheck, showui);
 
@@ -2054,7 +2058,10 @@ namespace MissionPlanner
 
                 // the link's other vehicles get their parameters in the background, so switching to one is instant
                 if (getparams)
+                {
                     VehicleParamLoader.Instance.PortReady(comPort);
+                    VehicleDiscovery.EnsureProbed(comPort);
+                }
 
                 // check for newer firmware
                 if (showui)
@@ -2211,6 +2218,22 @@ namespace MissionPlanner
             }
         }
 
+
+        private void comPort_MAVDetected(object sender, (uint, byte) e)
+        {
+            log.InfoFormat("Vehicle detected {0}:{1}", e.Item1, e.Item2);
+            this.BeginInvokeIfRequired(() =>
+            {
+                try
+                {
+                    _connectionControl?.UpdateSysIDS();
+                }
+                catch (Exception ex)
+                {
+                    log.Warn(ex);
+                }
+            });
+        }
 
         private void MenuConnect_Click(object sender, EventArgs e)
         {

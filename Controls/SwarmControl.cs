@@ -26,6 +26,8 @@ namespace MissionPlanner.Controls
         private const string FloorSetting = "swarm_stack_floor";
         private const string SeparationSetting = "swarm_stack_sep";
         private const string FrameSetting = "swarm_stack_frame";
+        private const string RadiusSetting = "swarm_stack_radius";
+        private const string SpeedSetting = "swarm_stack_speed";
 
         /// <summary>A vehicle not heard from for this long has no link.</summary>
         private const double StaleSeconds = 5;
@@ -54,6 +56,9 @@ namespace MissionPlanner.Controls
         {
             public Row Row;
             public StackedOrbit.Slot Slot;
+            public bool Copter;
+            public double StartAngleRad;
+            public volatile bool OrbitStopped;
         }
 
         private class FrameChoice
@@ -71,16 +76,19 @@ namespace MissionPlanner.Controls
         private DataGridViewCheckBoxColumn colInclude;
         private DataGridViewTextBoxColumn colAircraft, colMode, colAlt, colSlot, colParams, colStatus;
         private FlowLayoutPanel panel;
-        private Label lblCentre, lblFloor, lblFloorUnit, lblSeparation, lblSeparationUnit, lblFrame, lblMessage;
-        private NumericUpDown numFloor, numSeparation;
+        private Label lblCentre, lblFloor, lblFloorUnit, lblSeparation, lblSeparationUnit, lblRadius, lblRadiusUnit,
+            lblSpeed, lblSpeedUnit, lblFrame, lblMessage;
+        private NumericUpDown numFloor, numSeparation, numRadius, numSpeed;
         private ComboBox cmbFrame;
-        private MyButton butSend, butRetry, butCancel;
+        private MyButton butSend, butRetry, butCancel, butStop;
         private System.Windows.Forms.Timer timer;
 
         private readonly List<Row> rows = new List<Row>();
 
         private double floorM = 100;
         private double separationM = 30;
+        private double radiusM = 50;
+        private double speedMps = 5;
         private float shownMultiplier = float.NaN;
         private bool settingInputs;
 
@@ -94,8 +102,12 @@ namespace MissionPlanner.Controls
         private PointLatLngAlt sentCentre;
         private List<SendItem> sentItems;
         private double sentSeparationM;
+        private double sentRadiusM;
+        private double sentSpeedMps;
         private volatile bool sending;
         private volatile bool cancelSend;
+        private volatile bool orbiting;
+        private CancellationTokenSource orbitCancel;
 
         private bool isActivated;
 
@@ -114,6 +126,8 @@ namespace MissionPlanner.Controls
 
             floorM = SavedMetres(FloorSetting, floorM);
             separationM = SavedMetres(SeparationSetting, separationM);
+            radiusM = SavedMetres(RadiusSetting, radiusM);
+            speedMps = SavedMetres(SpeedSetting, speedMps);
 
             var frame = (MAVLink.MAV_FRAME) Settings.Instance.GetByte(FrameSetting,
                 (byte) MAVLink.MAV_FRAME.GLOBAL_RELATIVE_ALT);
@@ -165,6 +179,7 @@ namespace MissionPlanner.Controls
         /// <summary>Sets the point the stack orbits (from the map).</summary>
         public void SetCentre(PointLatLngAlt point)
         {
+            orbitCancel?.Cancel();
             centre = point;
             groundAtCentreM = double.NaN;
             groundChecked = DateTime.MinValue;
@@ -197,8 +212,12 @@ namespace MissionPlanner.Controls
                 shownMultiplier = CurrentState.multiplieralt;
                 numFloor.Value = Clamp(numFloor, floorM * shownMultiplier);
                 numSeparation.Value = Clamp(numSeparation, separationM * shownMultiplier);
+                numRadius.Value = Clamp(numRadius, radiusM * shownMultiplier);
+                numSpeed.Value = Clamp(numSpeed, speedMps * shownMultiplier);
                 lblFloorUnit.Text = CurrentState.AltUnit;
                 lblSeparationUnit.Text = CurrentState.AltUnit;
+                lblRadiusUnit.Text = CurrentState.AltUnit;
+                lblSpeedUnit.Text = CurrentState.AltUnit + "/s";
             }
             finally
             {
@@ -221,10 +240,14 @@ namespace MissionPlanner.Controls
             // by the units they are showing, which a change of the setting hasn't reached until the next tick
             floorM = (double) numFloor.Value / shownMultiplier;
             separationM = (double) numSeparation.Value / shownMultiplier;
+            radiusM = (double) numRadius.Value / shownMultiplier;
+            speedMps = (double) numSpeed.Value / shownMultiplier;
 
             Settings.Instance[FloorSetting] = floorM.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Settings.Instance[SeparationSetting] =
                 separationM.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Settings.Instance[RadiusSetting] = radiusM.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Settings.Instance[SpeedSetting] = speedMps.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Settings.Instance[FrameSetting] = ((byte) Frame).ToString();
 
             ForgetSentPlan();
@@ -257,10 +280,36 @@ namespace MissionPlanner.Controls
             return string.Equals(mav.cs.mode, "GUIDED", StringComparison.OrdinalIgnoreCase);
         }
 
-        // the stack is for planes, which circle a guided point; a copter would hover on it
+        // planes circle a guided point themselves; copters follow a point this computer moves round the circle
         private static bool IsPlane(MAVState mav)
         {
             return mav.apname == MAVLink.MAV_AUTOPILOT.ARDUPILOTMEGA && mav.cs.firmware == Firmwares.ArduPlane;
+        }
+
+        private static bool IsCopter(MAVState mav)
+        {
+            return mav.apname == MAVLink.MAV_AUTOPILOT.ARDUPILOTMEGA && mav.cs.firmware == Firmwares.ArduCopter2;
+        }
+
+        private static bool IsSupported(MAVState mav)
+        {
+            return IsPlane(mav) || IsCopter(mav);
+        }
+
+        // SET_POSITION_TARGET_GLOBAL_INT takes the scaled frames
+        private static MAVLink.MAV_FRAME PositionFrame(MAVLink.MAV_FRAME frame)
+        {
+            switch (frame)
+            {
+                case MAVLink.MAV_FRAME.GLOBAL:
+                    return MAVLink.MAV_FRAME.GLOBAL_INT;
+                case MAVLink.MAV_FRAME.GLOBAL_TERRAIN_ALT:
+                    return MAVLink.MAV_FRAME.GLOBAL_TERRAIN_ALT_INT;
+                case MAVLink.MAV_FRAME.GLOBAL_RELATIVE_ALT:
+                    return MAVLink.MAV_FRAME.GLOBAL_RELATIVE_ALT_INT;
+                default:
+                    return frame;
+            }
         }
 
         private static double AmslM(MAVState mav)
@@ -397,7 +446,7 @@ namespace MissionPlanner.Controls
                     var row = rows.FirstOrDefault(r => r.Mav == mav);
                     if (row == null)
                     {
-                        row = new Row {Port = port, Mav = mav, Selectable = IsPlane(mav)};
+                        row = new Row {Port = port, Mav = mav, Selectable = IsSupported(mav)};
                         var index = grid.Rows.Add();
                         row.GridRow = grid.Rows[index];
                         row.GridRow.Tag = row;
@@ -427,7 +476,7 @@ namespace MissionPlanner.Controls
             var cells = row.GridRow.Cells;
 
             // the type can come after the first heartbeat
-            var selectable = IsPlane(mav);
+            var selectable = IsSupported(mav);
             if (selectable != row.Selectable)
             {
                 row.Selectable = selectable;
@@ -435,7 +484,7 @@ namespace MissionPlanner.Controls
                     cells[colInclude.Index].Value = false;
             }
 
-            cells[colInclude.Index].ReadOnly = !row.Selectable || sending;
+            cells[colInclude.Index].ReadOnly = !row.Selectable || sending || orbiting;
             cells[colAircraft.Index].Value = mav.sysid + (MainV2.Comports.Count > 1 ? " " + PortName(row.Port) : "");
             cells[colMode.Index].Value = (mav.cs.mode ?? "") + (mav.cs.armed ? "" : " (disarmed)");
             cells[colAlt.Index].Value = Alt(NowM(mav, Frame));
@@ -494,7 +543,7 @@ namespace MissionPlanner.Controls
             var mav = row.Mav;
 
             if (!row.Selectable)
-                return "Not a plane";
+                return "Not a plane or copter";
             if (!Fresh(mav))
                 return "No link";
             if (!Included(row))
@@ -507,7 +556,7 @@ namespace MissionPlanner.Controls
             try
             {
                 // a quadplane told to hold guided points as a copter stops over the centre
-                if (ArduPilot.Common.IsQuadPlane(mav) && mav.param.ContainsKey("Q_GUIDED_MODE") &&
+                if (IsPlane(mav) && ArduPilot.Common.IsQuadPlane(mav) && mav.param.ContainsKey("Q_GUIDED_MODE") &&
                     mav.param["Q_GUIDED_MODE"].Value != 0)
                     return "Q_GUIDED_MODE: will hover";
             }
@@ -540,7 +589,8 @@ namespace MissionPlanner.Controls
 
         private StackedOrbit.Plan BuildPlan()
         {
-            var aircraft = rows.Where(Included).Select(row =>
+            var included = rows.Where(Included).ToList();
+            var aircraft = included.Select(row =>
             {
                 var amsl = AmslM(row.Mav);
                 return new StackedOrbit.Aircraft
@@ -554,6 +604,9 @@ namespace MissionPlanner.Controls
             });
 
             var plan = StackedOrbit.Build(aircraft, Frame, floorM, separationM, groundAtCentreM, Alt);
+
+            if (included.Any(row => IsCopter(row.Mav)))
+                plan.Errors = plan.Errors.Concat(StackedOrbit.ValidateCopterOrbit(radiusM, speedMps, Alt)).ToList();
 
             // the clearance above the ground at the center is checked once its elevation is known
             if (centre != null && double.IsNaN(groundAtCentreM) && !MissionAltitude.FollowsTerrain(Frame))
@@ -573,6 +626,10 @@ namespace MissionPlanner.Controls
             if (sending)
             {
                 text = "Sending...";
+            }
+            else if (orbiting)
+            {
+                text = "Copters orbiting. Stop Copter Orbit leaves them hovering.";
             }
             else if (preview == null || preview.Slots.Count == 0)
             {
@@ -611,7 +668,7 @@ namespace MissionPlanner.Controls
             double? radius = null;
             foreach (var row in rows.Where(Included))
             {
-                var r = LoiterRadiusM(row.Mav);
+                double? r = IsCopter(row.Mav) ? (double?) radiusM : LoiterRadiusM(row.Mav);
                 if (r != null && (radius == null || r > radius))
                     radius = r;
             }
@@ -625,15 +682,18 @@ namespace MissionPlanner.Controls
 
         private void UpdateButtons()
         {
-            butSend.Enabled = !sending && centre != null;
-            butRetry.Enabled = !sending && sentItems != null && sentItems.Any(i => i.Row.Sent != Sent.Accepted);
+            butSend.Enabled = !sending && !orbiting && centre != null;
+            butRetry.Enabled = !sending && !orbiting && sentItems != null &&
+                               sentItems.Any(i => i.Row.Sent != Sent.Accepted);
             butCancel.Enabled = sending;
-            numFloor.Enabled = numSeparation.Enabled = cmbFrame.Enabled = !sending;
+            butStop.Enabled = orbiting && !sending;
+            numFloor.Enabled = numSeparation.Enabled = numRadius.Enabled = numSpeed.Enabled = cmbFrame.Enabled =
+                !sending && !orbiting;
         }
 
         private void ButSend_Click(object sender, EventArgs e)
         {
-            if (sending || centre == null)
+            if (sending || orbiting || centre == null)
                 return;
 
             UpdateGround();
@@ -645,12 +705,19 @@ namespace MissionPlanner.Controls
                 return;
             }
 
+            var anyCopter = plan.Slots.Any(s => IsCopter(((Row) s.Aircraft.Tag).Mav));
             var frameName = ((FrameChoice) cmbFrame.SelectedItem).Name;
             var text = new StringBuilder();
             text.AppendLine("Send " + plan.Slots.Count + " aircraft to orbit " + centre.Lat.ToString("0.000000") +
                             ", " + centre.Lng.ToString("0.000000") + "?");
             text.AppendLine();
             text.AppendLine("Altitudes are " + frameName.ToLower() + ", " + Alt(plan.SeparationM) + " apart.");
+            if (anyCopter)
+            {
+                text.AppendLine();
+                text.AppendLine("Copters orbit at radius " + Alt(radiusM) + " and " + Alt(speedMps) +
+                                "/s. This computer keeps sending their targets until you click Stop Copter Orbit; keep it connected.");
+            }
             text.AppendLine();
             foreach (var slot in plan.Slots.Reverse())
             {
@@ -675,8 +742,19 @@ namespace MissionPlanner.Controls
                 return;
 
             // from here the plan is fixed: what was confirmed is what is sent, in this order
-            var items = StackedOrbit.SendOrder(plan)
-                .Select(slot => new SendItem {Row = (Row) slot.Aircraft.Tag, Slot = slot}).ToList();
+            var items = StackedOrbit.SendOrder(plan).Select(slot =>
+            {
+                var row = (Row) slot.Aircraft.Tag;
+                var pos = new PointLatLngAlt(row.Mav.cs.lat, row.Mav.cs.lng);
+                var bearing = centre.GetDistance(pos) > 1 ? centre.GetBearing(pos) : 0;
+                return new SendItem
+                {
+                    Row = row,
+                    Slot = slot,
+                    Copter = IsCopter(row.Mav),
+                    StartAngleRad = bearing * Math.PI / 180.0
+                };
+            }).ToList();
 
             foreach (var row in rows)
             {
@@ -685,6 +763,8 @@ namespace MissionPlanner.Controls
             }
 
             sentSeparationM = plan.SeparationM;
+            sentRadiusM = radiusM;
+            sentSpeedMps = speedMps;
             StartSend(items, plan.Frame, centre, items);
         }
 
@@ -696,7 +776,7 @@ namespace MissionPlanner.Controls
 
         private void ButRetry_Click(object sender, EventArgs e)
         {
-            if (sending || sentItems == null)
+            if (sending || orbiting || sentItems == null)
                 return;
 
             var remaining = sentItems.Where(i => i.Row.Sent != Sent.Accepted).ToList();
@@ -736,6 +816,120 @@ namespace MissionPlanner.Controls
             cancelSend = true;
         }
 
+        private void ButStop_Click(object sender, EventArgs e)
+        {
+            butStop.Enabled = false;
+            try
+            {
+                orbitCancel?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        private void StartOrbitLoop(List<SendItem> items, MAVLink.MAV_FRAME frame, PointLatLngAlt at, double radiusM,
+            double speedMps)
+        {
+            var cts = new CancellationTokenSource();
+            orbitCancel = cts;
+            orbiting = true;
+            Task.Run(() => OrbitLoop(items, frame, at, radiusM, speedMps, cts));
+        }
+
+        // copters don't circle a guided point themselves: move their target round the circle from here until stopped
+        private void OrbitLoop(List<SendItem> items, MAVLink.MAV_FRAME frame, PointLatLngAlt at, double radiusM,
+            double speedMps, CancellationTokenSource cts)
+        {
+            var token = cts.Token;
+            try
+            {
+                using (VehicleParamLoader.Instance.Suspend())
+                {
+                    var angularSpeed = speedMps / radiusM;
+                    var start = DateTime.UtcNow;
+
+                    while (!token.IsCancellationRequested)
+                    {
+                        var anyActive = false;
+                        foreach (var item in items)
+                        {
+                            if (!item.Copter || item.Row.Sent != Sent.Accepted || item.OrbitStopped)
+                                continue;
+
+                            var row = item.Row;
+                            var port = row.Port;
+                            var mav = row.Mav;
+                            string stop = null;
+
+                            if (port.BaseStream == null || !port.BaseStream.IsOpen ||
+                                !port.MAVlist.Contains(mav.sysid, mav.compid, false) ||
+                                !ReferenceEquals(port.MAVlist[mav.sysid, mav.compid], mav))
+                                stop = "disconnected";
+                            else if (!mav.cs.armed)
+                                stop = "disarmed";
+                            else if (!IsGuided(mav))
+                                stop = "mode " + (string.IsNullOrEmpty(mav.cs.mode) ? "changed" : mav.cs.mode);
+                            else if (!Fresh(mav))
+                                stop = "no link";
+
+                            if (stop != null)
+                            {
+                                item.OrbitStopped = true;
+                                row.Sent = Sent.Failed;
+                                row.Result = "Orbit stopped: " + stop;
+                                continue;
+                            }
+
+                            anyActive = true;
+                            var angle = item.StartAngleRad + (DateTime.UtcNow - start).TotalSeconds * angularSpeed;
+                            var point = StackedOrbit.OrbitPoint(at, radiusM, angle);
+                            port.setPositionTargetGlobalInt(mav.sysid, mav.compid, true, false, false, false,
+                                PositionFrame(frame), point.Lat, point.Lng, item.Slot.TargetM, 0, 0, 0, 0, 0);
+
+                            if (row.Result != "Orbiting")
+                                row.Result = "Orbiting";
+                        }
+
+                        if (!anyActive && !sending)
+                            break;
+
+                        token.WaitHandle.WaitOne(200);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex);
+            }
+            finally
+            {
+                var stopped = token.IsCancellationRequested;
+                foreach (var item in items.Where(i => i.Copter && i.Row.Sent == Sent.Accepted && !i.OrbitStopped))
+                {
+                    item.OrbitStopped = true;
+                    item.Row.Result = stopped ? "Stopped (hovering)" : "Orbit ended";
+                }
+
+                orbiting = false;
+                if (ReferenceEquals(orbitCancel, cts))
+                    orbitCancel = null;
+                cts.Dispose();
+
+                try
+                {
+                    this.BeginInvokeIfRequired(() =>
+                    {
+                        Tick();
+                        UpdateButtons();
+                    });
+                }
+                catch
+                {
+                }
+            }
+        }
+
         private void StartSend(List<SendItem> items, MAVLink.MAV_FRAME frame, PointLatLngAlt at, List<SendItem> plan)
         {
             sentItems = plan;
@@ -746,11 +940,15 @@ namespace MissionPlanner.Controls
 
             foreach (var item in items)
             {
+                item.OrbitStopped = false;
                 item.Row.Sent = Sent.NotSent;
                 item.Row.Result = "Waiting";
                 // the slot confirmed, which the preview may have moved on from
                 item.Row.GridRow.Cells[colSlot.Index].Value = Alt(item.Slot.TargetM);
             }
+
+            if (!orbiting && items.Any(i => i.Copter))
+                StartOrbitLoop(plan, frame, at, sentRadiusM, sentSpeedMps);
 
             UpdateButtons();
             timer.Start();
@@ -899,6 +1097,16 @@ namespace MissionPlanner.Controls
                 changedMode = true;
             }
 
+            if (item.Copter)
+            {
+                // the orbit loop keeps moving this target round the circle
+                var point = StackedOrbit.OrbitPoint(at, sentRadiusM, item.StartAngleRad);
+                port.setPositionTargetGlobalInt(mav.sysid, mav.compid, true, false, false, false, PositionFrame(frame),
+                    point.Lat, point.Lng, item.Slot.TargetM, 0, 0, 0, 0, 0);
+                result = "Orbiting";
+                return true;
+            }
+
             // setWP stores the point as the aircraft's guided target on any answer, a refusal too
             var before = mav.GuidedMode;
             var loc = new Locationwp
@@ -945,6 +1153,12 @@ namespace MissionPlanner.Controls
             if (ticking || e.RowIndex < 0 || e.ColumnIndex != colInclude.Index)
                 return;
 
+            if (sending || orbiting)
+            {
+                Tick();
+                return;
+            }
+
             ForgetSentPlan();
             Tick();
         }
@@ -967,11 +1181,18 @@ namespace MissionPlanner.Controls
             lblSeparation = new Label();
             numSeparation = new NumericUpDown();
             lblSeparationUnit = new Label();
+            lblRadius = new Label();
+            numRadius = new NumericUpDown();
+            lblRadiusUnit = new Label();
+            lblSpeed = new Label();
+            numSpeed = new NumericUpDown();
+            lblSpeedUnit = new Label();
             lblFrame = new Label();
             cmbFrame = new ComboBox();
             butSend = new MyButton();
             butRetry = new MyButton();
             butCancel = new MyButton();
+            butStop = new MyButton();
             lblMessage = new Label();
             timer = new System.Windows.Forms.Timer();
 
@@ -1020,6 +1241,12 @@ namespace MissionPlanner.Controls
             SetupCaption(lblSeparation, "Separation");
             SetupNumber(numSeparation);
             SetupCaption(lblSeparationUnit, "m");
+            SetupCaption(lblRadius, "Copter radius");
+            SetupNumber(numRadius);
+            SetupCaption(lblRadiusUnit, "m");
+            SetupCaption(lblSpeed, "Copter speed");
+            SetupNumber(numSpeed);
+            SetupCaption(lblSpeedUnit, "m/s");
             SetupCaption(lblFrame, "Altitudes");
 
             cmbFrame.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1033,15 +1260,17 @@ namespace MissionPlanner.Controls
 
             panel.Controls.AddRange(new Control[]
             {
-                lblFloor, numFloor, lblFloorUnit, lblSeparation, numSeparation, lblSeparationUnit, lblFrame, cmbFrame
+                lblFloor, numFloor, lblFloorUnit, lblSeparation, numSeparation, lblSeparationUnit,
+                lblRadius, numRadius, lblRadiusUnit, lblSpeed, numSpeed, lblSpeedUnit, lblFrame, cmbFrame
             });
             panel.SetFlowBreak(cmbFrame, true);
 
             SetupButton(butSend, "Send Stacked Orbit", 130, ButSend_Click);
             SetupButton(butRetry, "Retry", 60, ButRetry_Click);
             SetupButton(butCancel, "Cancel", 60, ButCancel_Click);
-            panel.Controls.AddRange(new Control[] {butSend, butRetry, butCancel});
-            panel.SetFlowBreak(butCancel, true);
+            SetupButton(butStop, "Stop Copter Orbit", 130, ButStop_Click);
+            panel.Controls.AddRange(new Control[] {butSend, butRetry, butCancel, butStop});
+            panel.SetFlowBreak(butStop, true);
 
             SetupCaption(lblMessage, "");
             panel.Controls.Add(lblMessage);
@@ -1093,6 +1322,13 @@ namespace MissionPlanner.Controls
             if (disposing)
             {
                 cancelSend = true;
+                try
+                {
+                    orbitCancel?.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
                 timer?.Dispose();
             }
 
